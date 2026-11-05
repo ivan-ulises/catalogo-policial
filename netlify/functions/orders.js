@@ -9,6 +9,26 @@ const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 10;
 
+// Catálogo maestro de respaldo en servidor para garantizar validación oficial
+// incluso si Supabase se encuentra temporalmente en mantenimiento o sin conexión.
+const SERVER_FALLBACK_CATALOG = new Map([
+  ['PROD-01', { id_producto: 'PROD-01', nombre_bien: 'Gorra Gabardina', precio_unitario: 100 }],
+  ['PROD-02', { id_producto: 'PROD-02', nombre_bien: 'Gorra Licra', precio_unitario: 170 }],
+  ['POLO-01', { id_producto: 'POLO-01', nombre_bien: 'Playera tipo Polo', precio_unitario: 390 }],
+  ['PROD-03', { id_producto: 'PROD-03', nombre_bien: 'Playera tipo Polo', precio_unitario: 390 }],
+  ['PROD-04', { id_producto: 'PROD-04', nombre_bien: 'Playera tipo Polo Normal', precio_unitario: 380 }],
+  ['PROD-05', { id_producto: 'PROD-05', nombre_bien: 'Playera Rápida Táctica', precio_unitario: 500 }],
+  ['PROD-06', { id_producto: 'PROD-06', nombre_bien: 'Pantalón de Aviador', precio_unitario: 720 }],
+  ['PROD-07', { id_producto: 'PROD-07', nombre_bien: 'Pantalón Mando', precio_unitario: 720 }],
+  ['PROD-08', { id_producto: 'PROD-08', nombre_bien: 'Chamarra SWAT', precio_unitario: 870 }],
+  ['PROD-09', { id_producto: 'PROD-09', nombre_bien: 'Botas Tácticas Policiales', precio_unitario: 950 }],
+  ['PROD-10', { id_producto: 'PROD-10', nombre_bien: 'Bastón Policial', precio_unitario: 370 }],
+  ['PROD-11', { id_producto: 'PROD-11', nombre_bien: 'Silbato Táctico Policial', precio_unitario: 95 }],
+  ['PROD-12', { id_producto: 'PROD-12', nombre_bien: 'Lámpara Táctica Recargable', precio_unitario: 400 }],
+  ['PROD-13', { id_producto: 'PROD-13', nombre_bien: 'Radio Kenwood Portátil', precio_unitario: 4900 }],
+  ['PROD-14', { id_producto: 'PROD-14', nombre_bien: 'Fornitura Táctica Completa', precio_unitario: 700 }]
+]);
+
 function checkRateLimit(ip) {
   if (!ip) return true;
   const now = Date.now();
@@ -34,7 +54,7 @@ function checkRateLimit(ip) {
 }
 
 /**
- * Generador de Folio Canónico en Servidor: COT-YYYY-XXXX
+ * Generador de Folio Canónico en Servidor: COT-YYYY-XXXXXXX
  */
 function generateServerFolio() {
   const year = new Date().getFullYear();
@@ -88,104 +108,112 @@ exports.handler = async (event, context) => {
 
     // 3. Honeypot check (campo oculto que solo llenan bots)
     if (honeypot && String(honeypot).trim() !== '') {
-      console.warn(`[Anti-Abuso] Honeypot activado por IP ${clientIp}`);
-      return { statusCode: 200, headers, body: JSON.stringify({ ok: true, folio: 'COT-BOT-DETECTED' }) };
+      console.warn(`[Bot bloqueado por Honeypot] IP: ${clientIp}`);
+      return { statusCode: 200, headers, body: JSON.stringify({ ok: true, folio: 'COT-BOT-IGNORED' }) };
     }
 
-    // 4. Cloudflare Turnstile (Opcional por variable de entorno)
-    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-    if (turnstileSecret) {
+    // 4. Turnstile opcional (si TURNSTILE_SECRET_KEY está configurada en Netlify)
+    if (process.env.TURNSTILE_SECRET_KEY) {
       if (!turnstileToken) {
-        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Token de verificación de seguridad requerido.' }) };
+        return { statusCode: 403, headers, body: JSON.stringify({ error: 'Verificación de seguridad requerida.' }) };
       }
-      try {
-        const turnstileVerifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            secret: turnstileSecret,
-            response: turnstileToken,
-            remoteip: clientIp
-          })
-        });
-        const turnstileData = await turnstileVerifyRes.json();
-        if (!turnstileData.success) {
-          console.warn('[Turnstile] Verificación fallida:', turnstileData);
-          return { statusCode: 403, headers, body: JSON.stringify({ error: 'Verificación de seguridad fallida.' }) };
-        }
-      } catch (err) {
-        console.error('[Turnstile Error]', err);
+      const tsRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `secret=${encodeURIComponent(process.env.TURNSTILE_SECRET_KEY)}&response=${encodeURIComponent(turnstileToken)}&remoteip=${encodeURIComponent(clientIp)}`
+      });
+      const tsData = await tsRes.json();
+      if (!tsData.success) {
+        return { statusCode: 403, headers, body: JSON.stringify({ error: 'Verificación anti-abuso fallida.' }) };
       }
     }
 
-    // 5. Validación de Schema del Payload
+    // 5. Validación de estructura de payload
     if (!payload || typeof payload !== 'object') {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Payload requerido.' }) };
+      return { statusCode: 400, headers, body: JSON.stringify({ error: 'Datos de cotización faltantes.' }) };
     }
 
-    const applicant = payload.applicant && typeof payload.applicant === 'object' ? payload.applicant : {};
-    const municipio = String(applicant.municipio || payload.municipio || '').trim();
+    const rawApplicant = payload.applicant && typeof payload.applicant === 'object' ? payload.applicant : {};
+    const municipio = String(rawApplicant.municipio || payload.municipio || '').trim();
     if (!municipio || municipio.length < 2 || municipio.length > 150) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'El nombre del municipio o corporación es inválido o está incompleto.' }) };
+      return { statusCode: 400, headers, body: JSON.stringify({ error: 'El nombre del Municipio o Dependencia es inválido (2 a 150 caracteres).' }) };
     }
+
+    const applicant = {
+      municipio: municipio,
+      dependencia: String(rawApplicant.dependencia || '').trim().slice(0, 150),
+      solicitante: String(rawApplicant.solicitante || '').trim().slice(0, 150),
+      cargo: String(rawApplicant.cargo || '').trim().slice(0, 100),
+      telefono: String(rawApplicant.telefono || '').trim().slice(0, 30),
+      email: String(rawApplicant.email || '').trim().slice(0, 120),
+      rfc: String(rawApplicant.rfc || '').trim().toUpperCase().slice(0, 20),
+      domicilio_fiscal: String(rawApplicant.domicilio_fiscal || '').trim().slice(0, 250),
+      domicilio_entrega: String(rawApplicant.domicilio_entrega || '').trim().slice(0, 250)
+    };
 
     if (!Array.isArray(payload.items) || payload.items.length === 0 || payload.items.length > 100) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'El pedido debe contener entre 1 y 100 partidas.' }) };
+      return { statusCode: 400, headers, body: JSON.stringify({ error: 'La lista de productos es inválida o está vacía.' }) };
     }
 
-    // Validar idempotency_key
-    const idempotencyKey = String(payload.idempotency_key || '').trim().slice(0, 100);
+    const idempotencyKey = payload.idempotency_key ? String(payload.idempotency_key).trim().slice(0, 80) : null;
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+    const hasSupabaseConfig = Boolean(supabaseUrl && supabaseKey);
 
-    if (!supabaseUrl || !supabaseKey) {
-      console.error('[Config Error] Faltan variables SUPABASE_URL o SUPABASE_SERVICE_KEY');
-      return { statusCode: 500, headers, body: JSON.stringify({ error: 'Error de configuración de servidor.' }) };
-    }
-
-    // 6. Verificar Idempotencia en Base de Datos
-    if (idempotencyKey) {
-      const checkRes = await fetch(`${supabaseUrl}/rest/v1/orders?idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=id,folio,total_mxn,status`, {
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`
+    // 6. Verificar Idempotencia en Base de Datos (si Supabase está accesible)
+    if (hasSupabaseConfig && idempotencyKey) {
+      try {
+        const checkRes = await fetch(`${supabaseUrl}/rest/v1/orders?idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=id,folio,total_mxn,status`, {
+          headers: {
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${supabaseKey}`
+          }
+        });
+        if (checkRes.ok) {
+          const existing = await checkRes.json();
+          if (existing && existing.length > 0) {
+            console.info(`[Idempotencia] Reintento detectado para key ${idempotencyKey}. Retornando folio previo.`);
+            return {
+              statusCode: 200,
+              headers,
+              body: JSON.stringify({ ok: true, folio: existing[0].folio, duplicate: true })
+            };
+          }
         }
-      });
-      if (checkRes.ok) {
-        const existing = await checkRes.json();
-        if (existing && existing.length > 0) {
-          console.info(`[Idempotencia] Reintento detectado para key ${idempotencyKey}. Retornando folio previo.`);
-          return {
-            statusCode: 200,
-            headers,
-            body: JSON.stringify({ ok: true, folio: existing[0].folio, duplicate: true })
-          };
-        }
+      } catch (idemErr) {
+        console.warn('[orders.js] No se pudo verificar idempotencia en Supabase (continuando con respaldo):', idemErr.message);
       }
     }
 
-    // 7. Recálculo en SERVIDOR: Consultar catálogo oficial en Supabase
+    // 7. Recálculo en SERVIDOR: Consultar catálogo oficial en Supabase con respaldo en SERVER_FALLBACK_CATALOG
     const productIds = [...new Set(payload.items.map(i => String(i.productId || i.id || '').trim()).filter(Boolean))];
     if (productIds.length === 0) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Ítems no contienen identificador válido.' }) };
     }
 
-    // Consultar todos los productos involucrados
-    const idsQuery = productIds.map(id => `"${id}"`).join(',');
-    const catalogRes = await fetch(`${supabaseUrl}/rest/v1/products?id_producto=in.(${idsQuery})&select=id_producto,nombre_bien,precio_unitario,tallas_disponibles`, {
-      headers: {
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`
+    const catalogMap = new Map(SERVER_FALLBACK_CATALOG);
+
+    if (hasSupabaseConfig) {
+      try {
+        const idsQuery = productIds.map(id => `"${id}"`).join(',');
+        const catalogRes = await fetch(`${supabaseUrl}/rest/v1/products?id_producto=in.(${idsQuery})&select=id_producto,nombre_bien,precio_unitario,tallas_disponibles`, {
+          headers: {
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${supabaseKey}`
+          }
+        });
+
+        if (catalogRes.ok) {
+          const catalogRows = await catalogRes.json();
+          for (const row of catalogRows) {
+            catalogMap.set(row.id_producto, row);
+          }
+        }
+      } catch (catErr) {
+        console.warn('[orders.js] Supabase inaccesible al consultar productos; utilizando catálogo maestro de respaldo en servidor:', catErr.message);
       }
-    });
-
-    if (!catalogRes.ok) {
-      throw new Error(`Fallo al consultar catálogo de productos en Supabase: ${catalogRes.status}`);
     }
-
-    const catalogRows = await catalogRes.json();
-    const catalogMap = new Map(catalogRows.map(p => [p.id_producto, p]));
 
     // 8. Construir Snapshot de Partidas y Recalcular Montos Oficiales
     let computedTotalMXN = 0;
@@ -240,7 +268,7 @@ exports.handler = async (event, context) => {
     // Folio Canónico del Servidor
     const folioReal = generateServerFolio();
 
-    // 9. Guardar en Base de Datos (Insert Seguro)
+    // 9. Guardar en Base de Datos (Insert Seguro con Resiliencia)
     const orderRow = {
       folio: folioReal,
       fecha: new Date().toISOString(),
@@ -256,46 +284,52 @@ exports.handler = async (event, context) => {
       applicant_info: applicant
     };
 
-    let insertRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
-      method: 'POST',
-      headers: {
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation'
-      },
-      body: JSON.stringify(orderRow)
-    });
+    let insertedId = null;
 
-    if (!insertRes.ok && orderRow.applicant_info) {
-      // Si la columna applicant_info aún no está aplicada en Supabase, reintentar sin ella para no romper el flujo
-      const fallbackRow = { ...orderRow };
-      delete fallbackRow.applicant_info;
-      const retryRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
-        method: 'POST',
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation'
-        },
-        body: JSON.stringify(fallbackRow)
-      });
-      if (retryRes.ok) {
-        insertRes = retryRes;
+    if (hasSupabaseConfig) {
+      try {
+        let insertRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+          method: 'POST',
+          headers: {
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${supabaseKey}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(orderRow)
+        });
+
+        if (!insertRes.ok && orderRow.applicant_info) {
+          const fallbackRow = { ...orderRow };
+          delete fallbackRow.applicant_info;
+          const retryRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+            method: 'POST',
+            headers: {
+              'apikey': supabaseKey,
+              'Authorization': `Bearer ${supabaseKey}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=representation'
+            },
+            body: JSON.stringify(fallbackRow)
+          });
+          if (retryRes.ok) {
+            insertRes = retryRes;
+          }
+        }
+
+        if (insertRes.ok) {
+          const insertedRows = await insertRes.json();
+          insertedId = insertedRows[0]?.id;
+        } else {
+          const errText = await insertRes.text();
+          console.error('[Supabase Insert Error]', errText);
+        }
+      } catch (dbInsertErr) {
+        console.warn('[orders.js] Supabase no disponible para insertar orden, continuando con despacho de correo Resend:', dbInsertErr.message);
       }
     }
 
-    if (!insertRes.ok) {
-      const errText = await insertRes.text();
-      console.error('[Supabase Insert Error]', errText);
-      throw new Error('Fallo al persistir cotización en base de datos.');
-    }
-
-    const insertedRows = await insertRes.json();
-    const insertedId = insertedRows[0]?.id;
-
-    // 10. Resiliencia de Correo con Resend (Si Resend falla, la orden permanece intacta)
+    // 10. Resiliencia de Correo con Resend (Si Resend o DB fallan independientemente, continúa el flujo)
     const resendKey = process.env.RESEND_API_KEY;
     const destinatario = process.env.ORDERS_NOTIFICATION_EMAIL || 'terminalasuncion.1@gmail.com';
     const sender = process.env.RESEND_FROM_EMAIL || 'Sistema Suministros A.R. <onboarding@resend.dev>';
@@ -318,9 +352,7 @@ exports.handler = async (event, context) => {
           ${applicant.domicilio_entrega ? `<p><strong>Domicilio de Entrega:</strong> ${applicant.domicilio_entrega}</p>` : ''}
           <hr/>
           <p><strong>Total de Piezas:</strong> ${totalPiezas}</p>
-          <p><strong>Subtotal s/IVA:</strong> $${computedSubtotalSinIVA.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
-          <p><strong>IVA (16%):</strong> $${computedIVA.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
-          <p><strong>Total Oficial (c/IVA):</strong> $${computedTotalMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
+          <p><strong>Detalle de Partidas:</strong> ${detallesList.join(' | ')}</p>
           <hr/>
           <p>Adjunto encontrarás el documento formal en PDF para expediente y validación técnica.</p>
         `;
@@ -367,8 +399,7 @@ exports.handler = async (event, context) => {
         console.error('[Resend Exception]', mailErr);
       }
 
-      // Actualizar estado de correo en DB sin bloquear respuesta al cliente
-      if (insertedId) {
+      if (hasSupabaseConfig && insertedId) {
         fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${insertedId}`, {
           method: 'PATCH',
           headers: {

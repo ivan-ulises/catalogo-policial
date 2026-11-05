@@ -3,6 +3,20 @@
 Todas las modificaciones notables a este proyecto se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.3] — 2026-11-05
+### Corregido & Mejorado
+* **Carga Resiliente en Cascada del Catálogo y Recuperación de Accesorios (`api/supabaseClient.js`):**
+  * **Diagnóstico:** La instancia de Supabase (`gqjwdoaielmywbqyirso.supabase.co`) dejó de resolver DNS (proyecto pausado por inactividad del plan gratuito) y, además, las filas de productos/accesorios provenientes del CSV original carecían de `id_producto` explícito, lo que provocaba que el filtro `.filter(p => p.id && p.name)` descartara los accesorios y artículos sin ID.
+  * **Arquitectura de 3 Niveles de Alta Disponibilidad:**
+    1. Consulta primaria a Supabase REST API con timeout de 3.5s.
+    2. Respaldo automático en vivo hacia el Google Sheet CSV oficial publicado (`pub?output=csv`).
+    3. Catálogo Maestro Integrado (`FALLBACK_CATALOG`) con las 14 partidas oficiales (Uniformes, Calzado y Accesorios Tácticos: Bastón Policial, Silbato, Lámpara Táctica, Radio Kenwood y Fornitura Completa).
+  * **Autogeneración de IDs y Clasificación Inteligente:** Generación de IDs canónicos (`PROD-01`..`PROD-14`), parseo de variantes (`variantes_precio`), compartimientos extra de fornitura (`$85`) y clasificación automática en categorías (`Uniformes`, `Calzado`, `Accesorios y Equipo Táctico`).
+  * **Fichas Técnicas de Accesorios (`components/catalog.js`):** Especificaciones técnicas dedicadas para Silbato Táctico y Radio Kenwood Portátil, y detección limpia de productos `Unitalla` / `Única`.
+  * **Resiliencia en Backend Serverless (`netlify/functions/orders.js`):** Respaldo de catálogo en servidor (`SERVER_FALLBACK_CATALOG`) para que la generación de folios y envío de cotizaciones por correo (Resend) continúe operando sin interrupciones aunque Supabase esté en pausa.
+
+---
+
 ## [1.5.2] — 2026-10-11
 ### Añadido & Modificado
 * **Interruptor Maestro de Visibilidad de Precios (`SHOW_PRICES`):**

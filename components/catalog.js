@@ -186,6 +186,26 @@ function getTechSheetData(p) {
     };
   }
 
+  if (name.includes('silbato')) {
+    return {
+      material: 'Polímero ABS de alto impacto libre de balín (inobstruible) o aleación metálica cromada',
+      gramaje: 'Potencia acústica de 115 a 120 dB de largo alcance',
+      confeccion: 'Cámara de resonancia doble resistente a humedad, polvo y lluvia intensa. Argolla reforzada para cordón de mando.',
+      uso: 'Control de tránsito, vialidad municipal, alertas preventivas y coordinación operativa.',
+      norma: 'Especificación reglamentaria para policía vial y preventiva.'
+    };
+  }
+
+  if (name.includes('radio') || name.includes('kenwood')) {
+    return {
+      material: 'Policarbonato industrial sobre chasis de aluminio fundido con sellado hermético (MIL-STD-810 / IP54)',
+      gramaje: 'Potencia de transmisión de 5W en frecuencias VHF/UHF con batería Li-Ion de larga duración',
+      confeccion: 'Audio de alta claridad con reducción de ruido ambiental, antena de alta ganancia, clip de cinturón y base cargadora.',
+      uso: 'Radiocomunicación táctica en zonas montañosas o urbanas con cobertura extendida entre unidades.',
+      norma: 'Homologado para telecomunicaciones de seguridad pública y protección civil.'
+    };
+  }
+
   return {
     material: 'Materiales industriales y tácticos certificados de uso rudo para corporaciones públicas.',
     gramaje: 'Especificación de alta durabilidad para servicio policial continuo.',
@@ -924,7 +944,7 @@ function _handleAddSingleProduct(btn) {
  * @private
  */
 function _buildCardHTML(p, index) {
-  const hasSizes    = p.sizes.length > 1 || (p.sizes.length === 1 && p.sizes[0] !== 'Única');
+  const hasSizes    = p.sizes.length > 1 || (p.sizes.length === 1 && !['única', 'unica', 'unitalla'].includes(p.sizes[0].toLowerCase()));
   const colorOpts   = getColorOptions(p.name);
   const isFornitura = _isFornitura(p.name);
   const hasExtraSlot = isFornitura && p.extraSlotPrice != null;
