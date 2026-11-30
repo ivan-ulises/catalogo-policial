@@ -14,8 +14,8 @@ const RATE_LIMIT_MAX_REQUESTS = 10;
 const SERVER_FALLBACK_CATALOG = new Map([
   ['PROD-01', { id_producto: 'PROD-01', nombre_bien: 'Gorra Gabardina', precio_unitario: 170 }],
   ['PROD-968euheuw', { id_producto: 'PROD-968euheuw', nombre_bien: 'Gorra Gabardina', precio_unitario: 170 }],
-  ['PROD-02', { id_producto: 'PROD-02', nombre_bien: 'Gorra Licra', precio_unitario: 170 }],
-  ['PROD-8jircxm3c', { id_producto: 'PROD-8jircxm3c', nombre_bien: 'Gorra Lira', precio_unitario: 170 }],
+  ['PROD-02', { id_producto: 'PROD-02', nombre_bien: 'Gorra Lycra', precio_unitario: 170 }],
+  ['PROD-8jircxm3c', { id_producto: 'PROD-8jircxm3c', nombre_bien: 'Gorra Lycra', precio_unitario: 170 }],
   ['POLO-01', { id_producto: 'POLO-01', nombre_bien: 'Playera tipo Polo', precio_unitario: 390 }],
   ['PROD-03', { id_producto: 'PROD-03', nombre_bien: 'Playera tipo Polo', precio_unitario: 390 }],
   ['PROD-04', { id_producto: 'PROD-04', nombre_bien: 'Playera tipo Polo Normal', precio_unitario: 390 }],

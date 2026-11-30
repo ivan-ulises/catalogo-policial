@@ -35,7 +35,7 @@ export const FALLBACK_CATALOG = [
     id_producto: 'PROD-02',
     sku: 'GOR-LIC-02',
     partida_fortamun: 'Uniformes',
-    nombre_bien: 'Gorra Licra',
+    nombre_bien: 'Gorra Lycra',
     descripcion: 'Gorra policial de lycra deportiva de ajuste ergonómico con bordado institucional de alta definición.',
     unidad_medida: 'Pieza',
     tallas_disponibles: 'Unitalla',
@@ -333,7 +333,8 @@ function getDefaultVariantsString(name) {
  * @returns {Object}
  */
 function buildProduct(row, index = 0) {
-  const name = String(row.nombre_bien || row.name || '').trim();
+  const rawName = String(row.nombre_bien || row.name || '').trim();
+  const name = rawName.replace(/gorra\s+lira/i, 'Gorra Lycra');
 
   // Generar ID automático estable si viene vacío en Google Sheets o DB
   const rawId = String(row.id_producto || row.id || '').trim();
