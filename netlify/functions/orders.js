@@ -159,11 +159,13 @@ exports.handler = async (event, context) => {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Datos de cotización faltantes.' }) };
     }
 
+    const DEFAULT_MUNICIPIO = 'Cotización General';
     const rawApplicant = payload.applicant && typeof payload.applicant === 'object' ? payload.applicant : {};
-    const municipio = String(rawApplicant.municipio || payload.municipio || '').trim();
-    if (!municipio || municipio.length < 2 || municipio.length > 150) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: 'El nombre del Municipio o Dependencia es inválido (2 a 150 caracteres).' }) };
+    const rawMunicipio = String(rawApplicant.municipio || payload.municipio || '').trim();
+    if (rawMunicipio.length > 150) {
+      return { statusCode: 400, headers, body: JSON.stringify({ error: 'El nombre del Municipio o Dependencia no puede exceder 150 caracteres.' }) };
     }
+    const municipio = rawMunicipio.length >= 2 ? rawMunicipio : DEFAULT_MUNICIPIO;
 
     const applicant = {
       municipio: municipio,
@@ -366,16 +368,30 @@ exports.handler = async (event, context) => {
 
     if (resendKey) {
       try {
+        const isGeneralQuote = municipio === DEFAULT_MUNICIPIO;
+        const applicantLines = [
+          !isGeneralQuote ? `<p><strong>Municipio / Corporación:</strong> ${municipio}</p>` : '',
+          applicant.dependencia ? `<p><strong>Dependencia:</strong> ${applicant.dependencia}</p>` : '',
+          applicant.solicitante ? `<p><strong>Titular / Solicitante:</strong> ${applicant.solicitante}${applicant.cargo ? ` (${applicant.cargo})` : ''}</p>` : '',
+          applicant.telefono ? `<p><strong>Teléfono:</strong> ${applicant.telefono}</p>` : '',
+          applicant.email ? `<p><strong>Correo Oficial:</strong> ${applicant.email}</p>` : '',
+          applicant.rfc ? `<p><strong>RFC:</strong> ${applicant.rfc}</p>` : '',
+          applicant.domicilio_fiscal ? `<p><strong>Domicilio Fiscal:</strong> ${applicant.domicilio_fiscal}</p>` : '',
+          applicant.domicilio_entrega ? `<p><strong>Domicilio de Entrega:</strong> ${applicant.domicilio_entrega}</p>` : ''
+        ].filter(Boolean);
+
+        const emailHeading = isGeneralQuote && applicantLines.length === 0
+          ? 'Nueva Cotización General'
+          : 'Nueva Requisición / Cotización Municipal';
+
+        const applicantSectionHtml = applicantLines.length > 0
+          ? applicantLines.join('\n          ')
+          : '<p><strong>Modalidad:</strong> Cotización General (sin datos institucionales capturados)</p>';
+
         const emailHtml = `
-          <h2>Nueva Requisición / Cotización Municipal</h2>
+          <h2>${emailHeading}</h2>
           <p><strong>Folio Oficial:</strong> ${folioReal}</p>
-          <p><strong>Municipio / Corporación:</strong> ${municipio}</p>
-          ${applicant.dependencia ? `<p><strong>Dependencia:</strong> ${applicant.dependencia}</p>` : ''}
-          ${applicant.solicitante ? `<p><strong>Titular / Solicitante:</strong> ${applicant.solicitante}${applicant.cargo ? ` (${applicant.cargo})` : ''}</p>` : ''}
-          ${applicant.telefono ? `<p><strong>Teléfono:</strong> ${applicant.telefono}</p>` : ''}
-          ${applicant.email ? `<p><strong>Correo Oficial:</strong> ${applicant.email}</p>` : ''}
-          ${applicant.rfc ? `<p><strong>RFC:</strong> ${applicant.rfc}</p>` : ''}
-          ${applicant.domicilio_entrega ? `<p><strong>Domicilio de Entrega:</strong> ${applicant.domicilio_entrega}</p>` : ''}
+          ${applicantSectionHtml}
           <hr/>
           <p><strong>Total de Piezas:</strong> ${totalPiezas}</p>
           <p><strong>Detalle de Partidas:</strong> ${detallesList.join(' | ')}</p>
@@ -389,8 +405,12 @@ exports.handler = async (event, context) => {
         const attachments = [];
         if (pdfBase64 && typeof pdfBase64 === 'string') {
           const cleanBase64 = pdfBase64.replace(/^data:.*base64,/, '');
+          const safeFilenameLabel = municipio
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9]/g, '_');
           attachments.push({
-            filename: `${folioReal}_${municipio.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
+            filename: `${folioReal}_${safeFilenameLabel}.pdf`,
             content: cleanBase64
           });
         }

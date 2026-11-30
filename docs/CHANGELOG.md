@@ -3,6 +3,17 @@
 Todas las modificaciones notables a este proyecto se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.5] — 2026-11-30
+### Añadido & Modificado
+* **Datos Oficiales del Solicitante Opcionales (`utils/orders.js`, `netlify/functions/orders.js`):**
+  * Todos los campos de municipio, dependencia, titular, teléfono, correo y domicilio son ahora opcionales para permitir generar, imprimir o enviar cotizaciones generales sin bloquear al usuario cuando no cuenta con los datos completos.
+  * El backend asigna `'Cotización General'` por defecto si no se envía municipio, manteniendo todas las validaciones de seguridad, idempotencia y recálculo oficial en servidor.
+* **Membrete Formal con Logotipo Oficial (`Imagenes/logo_suministros_a_r.png`):**
+  * **Hoja de Impresión (`_printClientOnly`):** Nuevo membrete institucional azul marino (`#0A192F`) con filete dorado (`#FFD700`) y logotipo oficial de Suministros A. R., con impresión fiel de colores (`print-color-adjust: exact`) y espera de carga de imagen antes de imprimir.
+  * **PDF Vectorial Carta (`_buildInvoicePDF`):** Inyección optimizada del logotipo oficial redimensionado en canvas offscreen (ligero, `< 1 MB`) dentro del membrete superior y bloque de destinatario adaptable para cotizaciones generales.
+
+---
+
 ## [1.5.4] — 2026-11-30
 ### Añadido & Modificado
 * **Activación de Precios Fijos Oficiales en Catálogo, Cotizador y PDF (`SHOW_PRICES = true`):**

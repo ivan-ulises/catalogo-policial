@@ -23,6 +23,7 @@ import { formatMXN, getFormattedDate, SHOW_PRICES } from './format.js';
 // ╚══════════════════════════════════════════════════════════════╝
 
 const COMPANY_NAME = 'Suministros A. R.';
+const LOGO_RELATIVE_PATH = 'Imagenes/logo_suministros_a_r.png';
 const APPLICANT_STORAGE_KEY = 'ep_b2b_applicant_v2';
 const APPLICANT_LEGACY_KEY  = 'ep_b2b_applicant_v1';
 
@@ -43,6 +44,81 @@ let _isSubmitting = false;
 
 /** Promise singleton para la carga diferida de jsPDF */
 let _jsPdfLoadingPromise = null;
+
+/** Caché en memoria del logotipo optimizado para jsPDF */
+let _cachedLogoData = null;
+
+/**
+ * Carga el logotipo oficial, lo redimensiona en un canvas offscreen (altura máx. 140px)
+ * sobre fondo azul marino (#0A192F) y lo exporta como JPEG compacto para mantener el PDF ligero.
+ * @returns {Promise<{dataUrl: string, format: string, width: number, height: number, aspectRatio: number}|null>}
+ */
+function _loadLogoDataUrl() {
+  if (_cachedLogoData) return Promise.resolve(_cachedLogoData);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+
+    try {
+      const logoUrl = new URL(LOGO_RELATIVE_PATH, window.location.href).href;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+
+      const timer = setTimeout(() => finish(null), 5000);
+
+      img.onload = () => {
+        clearTimeout(timer);
+        try {
+          const naturalW = img.naturalWidth || img.width || 1;
+          const naturalH = img.naturalHeight || img.height || 1;
+          const maxH = 140;
+          const scale = Math.min(1, maxH / naturalH);
+          const targetW = Math.max(1, Math.round(naturalW * scale));
+          const targetH = Math.max(1, Math.round(naturalH * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return finish(null);
+
+          ctx.fillStyle = '#0A192F';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+          _cachedLogoData = {
+            dataUrl,
+            format: 'JPEG',
+            width: targetW,
+            height: targetH,
+            aspectRatio: targetW / targetH
+          };
+          finish(_cachedLogoData);
+        } catch (err) {
+          console.warn('[orders] No se pudo optimizar el logotipo en canvas:', err);
+          finish(null);
+        }
+      };
+
+      img.onerror = () => {
+        clearTimeout(timer);
+        console.warn('[orders] No se pudo cargar el logotipo oficial:', logoUrl);
+        finish(null);
+      };
+
+      img.src = logoUrl;
+    } catch (err) {
+      console.warn('[orders] Error al resolver URL del logotipo:', err);
+      finish(null);
+    }
+  });
+}
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  CARGA DIFERIDA DE jsPDF Y AUTOTABLE (Lazy Loading)          ║
@@ -173,7 +249,7 @@ function _openClientModal() {
             COTIZACIÓN INSTITUCIONAL
           </h2>
           <p class="text-slate-soft text-xs sm:text-sm mt-0.5">
-            Ingresa los datos oficiales de la corporación para generar el expediente formal y el PDF.
+            Opcionalmente ingresa los datos de la corporación o déjalos en blanco para generar una cotización general.
           </p>
         </div>
         <button id="btn-close-modal"
@@ -188,24 +264,32 @@ function _openClientModal() {
       <div class="p-5 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto">
 
         <!-- ════════════════════════════════════════════════════
-             FORMULARIO: DATOS DEL SOLICITANTE (Fase 3 Requisito 2)
+             FORMULARIO: DATOS DEL SOLICITANTE (Opcional)
              ════════════════════════════════════════════════════ -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
-          <div class="flex items-center gap-2 mb-3.5 pb-2.5 border-b border-slate-200">
-            <svg class="w-5 h-5 text-gold-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-            </svg>
-            <h3 class="font-display text-base sm:text-lg font-bold text-navy uppercase tracking-wide">
-              Datos Oficiales del Municipio o Corporación
-            </h3>
+          <div class="mb-3.5 pb-2.5 border-b border-slate-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <svg class="w-5 h-5 text-gold-dark flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+              </svg>
+              <h3 class="font-display text-base sm:text-lg font-bold text-navy uppercase tracking-wide">
+                Datos Oficiales del Municipio o Corporación
+              </h3>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-200 text-navy">
+                Opcional
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">
+              Puedes dejar estos campos en blanco para generar o imprimir una cotización general.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
             <!-- Municipio o Corporación -->
             <div class="md:col-span-2">
               <label for="input-municipio" class="block font-bold text-navy mb-1">
-                Municipio o Corporación Solicitante <span class="text-red-500">*</span>
+                Municipio o Corporación Solicitante
               </label>
               <input
                 id="input-municipio"
@@ -216,13 +300,12 @@ function _openClientModal() {
                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-navy bg-white focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent transition-colors"
                 autocomplete="organization"
               />
-              <p id="err-municipio" class="text-[11px] text-red-500 font-bold hidden mt-1">⚠ Ingresa el municipio o corporación.</p>
             </div>
 
             <!-- Dependencia -->
             <div>
               <label for="input-dependencia" class="block font-bold text-navy mb-1">
-                Dependencia / Área Requirente <span class="text-red-500">*</span>
+                Dependencia / Área Requirente
               </label>
               <input
                 id="input-dependencia"
@@ -232,13 +315,12 @@ function _openClientModal() {
                 value="${_esc(appData.dependencia)}"
                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-navy bg-white focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent transition-colors"
               />
-              <p id="err-dependencia" class="text-[11px] text-red-500 font-bold hidden mt-1">⚠ Ingresa el área requirente.</p>
             </div>
 
             <!-- Titular / Solicitante y Cargo -->
             <div>
               <label for="input-solicitante" class="block font-bold text-navy mb-1">
-                Nombre Completo y Cargo del Titular <span class="text-red-500">*</span>
+                Nombre Completo y Cargo del Titular
               </label>
               <input
                 id="input-solicitante"
@@ -249,13 +331,12 @@ function _openClientModal() {
                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-navy bg-white focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent transition-colors"
                 autocomplete="name"
               />
-              <p id="err-solicitante" class="text-[11px] text-red-500 font-bold hidden mt-1">⚠ Ingresa el nombre y cargo del solicitante.</p>
             </div>
 
             <!-- Teléfono Institucional -->
             <div>
               <label for="input-telefono" class="block font-bold text-navy mb-1">
-                Teléfono Institucional / Móvil <span class="text-red-500">*</span>
+                Teléfono Institucional / Móvil
               </label>
               <input
                 id="input-telefono"
@@ -266,13 +347,12 @@ function _openClientModal() {
                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-navy bg-white focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent transition-colors"
                 autocomplete="tel"
               />
-              <p id="err-telefono" class="text-[11px] text-red-500 font-bold hidden mt-1">⚠ Ingresa un teléfono de contacto.</p>
             </div>
 
             <!-- Correo Oficial -->
             <div>
               <label for="input-email" class="block font-bold text-navy mb-1">
-                Correo Electrónico Oficial <span class="text-red-500">*</span>
+                Correo Electrónico Oficial
               </label>
               <input
                 id="input-email"
@@ -289,7 +369,7 @@ function _openClientModal() {
             <!-- RFC Institucional -->
             <div>
               <label for="input-rfc" class="block font-bold text-navy mb-1">
-                RFC Institucional <span class="text-gray-400 font-normal">(opcional)</span>
+                RFC Institucional
               </label>
               <input
                 id="input-rfc"
@@ -304,7 +384,7 @@ function _openClientModal() {
             <!-- Domicilio Fiscal -->
             <div>
               <label for="input-domicilio-fiscal" class="block font-bold text-navy mb-1">
-                Domicilio Fiscal <span class="text-gray-400 font-normal">(opcional)</span>
+                Domicilio Fiscal
               </label>
               <input
                 id="input-domicilio-fiscal"
@@ -319,7 +399,7 @@ function _openClientModal() {
             <!-- Domicilio de Entrega -->
             <div class="md:col-span-2">
               <label for="input-domicilio-entrega" class="block font-bold text-navy mb-1">
-                Domicilio de Entrega de Bienes <span class="text-red-500">*</span>
+                Domicilio de Entrega de Bienes
               </label>
               <input
                 id="input-domicilio-entrega"
@@ -329,12 +409,11 @@ function _openClientModal() {
                 value="${_esc(appData.domicilio_entrega)}"
                 class="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-navy bg-white focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent transition-colors"
               />
-              <p id="err-domicilio-entrega" class="text-[11px] text-red-500 font-bold hidden mt-1">⚠ Especifica la dirección de entrega.</p>
             </div>
           </div>
 
           <div class="mt-2.5 text-[11px] text-gray-400">
-            * Datos requeridos para la emisión del oficio de cotización y expediente de adquisición pública.
+            Todos los campos son opcionales. Si los llenas, aparecerán en el encabezado de tu cotización formal.
           </div>
         </div>
 
@@ -555,46 +634,26 @@ function _validateAndGetApplicant() {
     domicilio_entrega: getVal('input-domicilio-entrega')
   };
 
-  let valid = true;
-  let firstInvalid = null;
-
-  const checkRequired = (field, id) => {
-    if (!applicant[field]) {
-      setErr(id, true);
-      valid = false;
-      if (!firstInvalid) firstInvalid = document.getElementById(`input-${id}`);
-    } else {
-      setErr(id, false);
-    }
-  };
-
-  checkRequired('municipio', 'municipio');
-  checkRequired('dependencia', 'dependencia');
-  checkRequired('solicitante', 'solicitante');
-  checkRequired('telefono', 'telefono');
-  checkRequired('email', 'email');
-  checkRequired('domicilio_entrega', 'domicilio-entrega');
-
-  // Validar formato básico de correo
+  // Validar formato básico de correo únicamente si el usuario escribió un valor
+  setErr('email', false);
   if (applicant.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(applicant.email)) {
     setErr('email', true);
-    valid = false;
-    if (!firstInvalid) firstInvalid = document.getElementById('input-email');
-  }
-
-  if (!valid) {
-    if (firstInvalid) {
-      firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      firstInvalid.focus();
+    const emailInput = document.getElementById('input-email');
+    if (emailInput) {
+      emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      emailInput.focus();
     }
     document.dispatchEvent(new CustomEvent('ui:toast', {
-      detail: { msg: '⚠ Por favor completa los campos obligatorios del solicitante' }
+      detail: { msg: '⚠ Por favor ingresa un correo electrónico válido o déjalo vacío' }
     }));
     return null;
   }
 
-  // Guardar en localStorage para futuras visitas
-  _saveApplicantData(applicant);
+  // Guardar en localStorage solo si tiene al menos algún campo con contenido
+  if (Object.values(applicant).some(Boolean)) {
+    _saveApplicantData(applicant);
+  }
+
   return applicant;
 }
 
@@ -640,26 +699,29 @@ async function _handleSubmitOrder(items, total, dateStr) {
   let generatedPdf = null;
 
   try {
-    // 1. Cargar jsPDF de forma diferida
-    await ensureJsPdfLoaded();
+    // 1. Cargar jsPDF y optimizar logotipo oficial en paralelo
+    const [, logoData] = await Promise.all([
+      ensureJsPdfLoaded(),
+      _loadLogoDataUrl()
+    ]);
 
     // 2. Clave de idempotencia
     if (!_currentOrder.idempotencyKey) {
       _currentOrder.idempotencyKey = 'IDEM-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
 
-    // 3. Generar PDF vectorial con condiciones institucionales
-    generatedPdf = _buildInvoicePDF(items, dateStr, applicant, finalFolio);
+    // 3. Generar PDF vectorial con condiciones institucionales y membrete oficial
+    generatedPdf = _buildInvoicePDF(items, dateStr, applicant, finalFolio, logoData);
     const pdfBase64 = generatedPdf.base64;
 
     // 4. Honeypot check
     const honeypotVal = document.getElementById('input-website-hp')?.value || '';
 
-    // 5. Payload para la función serverless
+    // 5. Payload para la función serverless (respaldo seguro si municipio fue omitido)
     const payload = {
       items,
       total,
-      municipio: applicant.municipio,
+      municipio: applicant.municipio || 'Cotización General',
       applicant,
       dateStr,
       folio: finalFolio,
@@ -756,12 +818,20 @@ function _renderSuccessScreen(folio, applicant, generatedPdf, items, total) {
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-left mb-6 space-y-2">
         <div class="flex justify-between">
           <span class="text-gray-500">Municipio / Corporación:</span>
-          <strong class="text-navy text-right font-bold">${_esc(applicant.municipio)}</strong>
+          <strong class="text-navy text-right font-bold">${_esc(applicant.municipio || 'Cotización General')}</strong>
         </div>
-        <div class="flex justify-between">
-          <span class="text-gray-500">Área Requirente:</span>
-          <span class="text-navy text-right font-medium">${_esc(applicant.dependencia)}</span>
-        </div>
+        ${applicant.dependencia ? `
+          <div class="flex justify-between">
+            <span class="text-gray-500">Área Requirente:</span>
+            <span class="text-navy text-right font-medium">${_esc(applicant.dependencia)}</span>
+          </div>
+        ` : ''}
+        ${applicant.solicitante ? `
+          <div class="flex justify-between">
+            <span class="text-gray-500">Titular / Solicitante:</span>
+            <span class="text-navy text-right font-medium">${_esc(applicant.solicitante)}</span>
+          </div>
+        ` : ''}
         <div class="flex justify-between">
           <span class="text-gray-500">Total de Piezas:</span>
           <strong class="text-navy">${totalPiezas} piezas</strong>
@@ -816,7 +886,7 @@ function _renderSuccessScreen(folio, applicant, generatedPdf, items, total) {
   // Descarga del PDF
   document.getElementById('btn-download-pdf-action')?.addEventListener('click', () => {
     if (generatedPdf && generatedPdf.doc) {
-      const filename = `${folio}_${applicant.municipio.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+      const filename = `${folio}_${(applicant.municipio || 'Cotizacion_General').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
       generatedPdf.doc.save(filename);
       document.dispatchEvent(new CustomEvent('ui:toast', { detail: { msg: '⬇ Descargando cotización formal en PDF' } }));
     }
@@ -824,9 +894,12 @@ function _renderSuccessScreen(folio, applicant, generatedPdf, items, total) {
 
   // WhatsApp con Folio
   document.getElementById('btn-success-whatsapp')?.addEventListener('click', () => {
+    const entityFragment = applicant.municipio
+      ? ` para *${applicant.municipio}*`
+      : '';
     const waText = encodeURIComponent(
-      `Hola Suministros A. R., registré la solicitud institucional con Folio *${folio}* ` +
-      `para el Municipio de *${applicant.municipio}* (${totalPiezas} piezas${SHOW_PRICES ? `, Total: ${formatMXN(total)}` : ''}). ` +
+      `Hola Suministros A. R., registré la cotización con Folio *${folio}*${entityFragment} ` +
+      `(${totalPiezas} piezas${SHOW_PRICES ? `, Total: ${formatMXN(total)}` : ''}). ` +
       `Adjunto daré seguimiento para cotización formal y tiempos de entrega.`
     );
     window.open(`https://wa.me/529513070420?text=${waText}`, '_blank');
@@ -851,9 +924,10 @@ function _renderSuccessScreen(folio, applicant, generatedPdf, items, total) {
  * @param {string} dateStr
  * @param {Object} applicant
  * @param {string} folio
+ * @param {Object|null} [logoData=null]
  * @returns {{ base64: string, doc: Object }}
  */
-function _buildInvoicePDF(items, dateStr, applicant, folio) {
+function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
   const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
   if (!jsPDFCtor) throw new Error('jsPDF no está cargado');
 
@@ -875,72 +949,149 @@ function _buildInvoicePDF(items, dateStr, applicant, folio) {
   const ivaTotal       = totalGral - subtotalSinIva;
   const totalPiezas    = items.reduce((s, i) => s + i.qty, 0);
 
-  // 1. Membrete Superior
+  // 1. Membrete Superior con Logotipo Oficial
+  const hdrY = 36;
+  const hdrH = 66;
   doc.setFillColor(...NAVY);
-  doc.roundedRect(M, 36, CW, 60, 5, 5, 'F');
-  
+  doc.roundedRect(M, hdrY, CW, hdrH, 5, 5, 'F');
+
+  // Filete dorado inferior institucional
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(2);
+  doc.line(M + 4, hdrY + hdrH - 2, M + CW - 4, hdrY + hdrH - 2);
+
+  let brandTextX = M + 16;
+  if (logoData && logoData.dataUrl) {
+    try {
+      const ratio = logoData.aspectRatio || 1;
+      let logoH = 46;
+      let logoW = logoH * ratio;
+      if (logoW > 76) {
+        logoW = 76;
+        logoH = logoW / ratio;
+      }
+      const logoY = hdrY + (hdrH - 2 - logoH) / 2;
+      doc.addImage(logoData.dataUrl, logoData.format || 'JPEG', M + 12, logoY, logoW, logoH);
+      brandTextX = M + 12 + logoW + 10;
+    } catch (imgErr) {
+      console.warn('[orders] No se pudo insertar el logotipo en el PDF:', imgErr);
+    }
+  }
+
   doc.setTextColor(...GOLD);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.text(COMPANY_NAME, M + 16, 62);
-  
+  doc.setFontSize(18);
+  doc.text(COMPANY_NAME.toUpperCase(), brandTextX, hdrY + 28);
+
   doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.2);
+  doc.setTextColor(180, 194, 214);
+  doc.text('EQUIPAMIENTO POLICIAL, UNIFORMES Y SEGURIDAD MUNICIPAL', brandTextX, hdrY + 42);
+
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
-  doc.setTextColor(136, 146, 176);
-  doc.text('EQUIPAMIENTO POLICIAL, UNIFORMES Y SEGURIDAD MUNICIPAL', M + 16, 76);
+  doc.setTextColor(226, 232, 240);
+  doc.text(SHOW_PRICES ? 'COTIZACIÓN FORMAL' : 'REQUISICIÓN FORMAL', PW - M - 14, hdrY + 20, { align: 'right' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(...GOLD);
-  doc.text(folio, PW - M - 16, 60, { align: 'right' });
-  
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(136, 146, 176);
-  doc.text(`Fecha: ${dateStr}`, PW - M - 16, 75, { align: 'right' });
-
-  // 2. Bloque Institucional del Solicitante (2 columnas)
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(...NAVY2);
-  doc.setLineWidth(0.8);
-  doc.roundedRect(M, 104, CW, 64, 4, 4, 'FD');
-
-  const colW = (CW - 24) / 2;
-
-  // Columna Izquierda: Entidad y Titular
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(...NAVY2);
-  doc.text('ENTIDAD / CORPORACIÓN SOLICITANTE:', M + 12, 118);
-  
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...NAVY);
-  doc.text(doc.splitTextToSize(applicant.municipio || 'Cliente General', colW)[0], M + 12, 130);
+  doc.text(folio, PW - M - 14, hdrY + 35, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(...GRAY);
-  const depStr = applicant.dependencia ? `Área: ${applicant.dependencia}` : '';
-  doc.text(doc.splitTextToSize(depStr, colW)[0], M + 12, 142);
-  
-  const solStr = applicant.solicitante ? `Titular: ${applicant.solicitante}` : '';
-  doc.text(doc.splitTextToSize(solStr, colW)[0], M + 12, 153);
+  doc.setTextColor(180, 194, 214);
+  doc.text(`Fecha: ${dateStr}`, PW - M - 14, hdrY + 49, { align: 'right' });
 
-  // Columna Derecha: Contacto y Entrega
-  const rx = M + colW + 24;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(...NAVY2);
-  doc.text('DATOS DE ENTREGA Y CONTACTO:', rx, 118);
+  // 2. Bloque Institucional del Solicitante (adaptable si se omiten datos)
+  const safeApp = applicant || {};
+  const hasApplicantData = Boolean(
+    safeApp.municipio || safeApp.dependencia || safeApp.solicitante ||
+    safeApp.telefono || safeApp.email || safeApp.rfc ||
+    safeApp.domicilio_fiscal || safeApp.domicilio_entrega
+  );
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(...GRAY);
-  doc.text(`Tel: ${applicant.telefono || '—'}   |   Email: ${applicant.email || '—'}`, rx, 130);
-  doc.text(`RFC: ${applicant.rfc || 'No especificado'}`, rx, 142);
-  const entregaStr = `Entrega en: ${applicant.domicilio_entrega || 'Comandancia Municipal'}`;
-  doc.text(doc.splitTextToSize(entregaStr, colW)[0], rx, 153);
+  const boxY = hdrY + hdrH + 8;
+  let tableStartY = boxY + 46;
+
+  if (!hasApplicantData) {
+    const compactH = 34;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(...NAVY2);
+    doc.setLineWidth(0.8);
+    doc.roundedRect(M, boxY, CW, compactH, 4, 4, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...NAVY2);
+    doc.text('COTIZACIÓN GENERAL / A QUIEN CORRESPONDA', M + 12, boxY + 14);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...GRAY);
+    doc.text('Documento emitido para público en general — sin datos institucionales asignados.', M + 12, boxY + 26);
+
+    tableStartY = boxY + compactH + 10;
+  } else {
+    const colW = (CW - 24) / 2;
+    const leftLines = [];
+    if (safeApp.dependencia) leftLines.push(`Área: ${safeApp.dependencia}`);
+    if (safeApp.solicitante) leftLines.push(`Titular: ${safeApp.solicitante}`);
+
+    const rightLines = [];
+    const contactParts = [];
+    if (safeApp.telefono) contactParts.push(`Tel: ${safeApp.telefono}`);
+    if (safeApp.email) contactParts.push(`Email: ${safeApp.email}`);
+    if (contactParts.length) rightLines.push(contactParts.join('   |   '));
+    if (safeApp.rfc) rightLines.push(`RFC: ${safeApp.rfc}`);
+    if (safeApp.domicilio_entrega) rightLines.push(`Entrega: ${safeApp.domicilio_entrega}`);
+    if (safeApp.domicilio_fiscal) rightLines.push(`Dom. Fiscal: ${safeApp.domicilio_fiscal}`);
+
+    const leftTotalLines = 1 + leftLines.length; // título + subtítulos
+    const maxLines = Math.max(leftTotalLines, rightLines.length, 1);
+    const boxH = Math.max(46, 24 + maxLines * 11.5);
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(...NAVY2);
+    doc.setLineWidth(0.8);
+    doc.roundedRect(M, boxY, CW, boxH, 4, 4, 'FD');
+
+    // Columna Izquierda: Entidad y Titular
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...NAVY2);
+    doc.text('ENTIDAD / CORPORACIÓN SOLICITANTE:', M + 12, boxY + 14);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...NAVY);
+    doc.text(doc.splitTextToSize(safeApp.municipio || 'Cotización General', colW)[0], M + 12, boxY + 26);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...GRAY);
+    leftLines.forEach((line, idx) => {
+      doc.text(doc.splitTextToSize(line, colW)[0], M + 12, boxY + 38 + idx * 11);
+    });
+
+    // Columna Derecha: Contacto y Entrega (solo si hay datos)
+    if (rightLines.length > 0) {
+      const rx = M + colW + 24;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...NAVY2);
+      doc.text('DATOS DE ENTREGA Y CONTACTO:', rx, boxY + 14);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...GRAY);
+      rightLines.forEach((line, idx) => {
+        doc.text(doc.splitTextToSize(line, colW)[0], rx, boxY + 26 + idx * 11);
+      });
+    }
+
+    tableStartY = boxY + boxH + 10;
+  }
 
   // 3. Tabla de Partidas con AutoTable
   const rows = items.map(item => {
@@ -987,7 +1138,7 @@ function _buildInvoicePDF(items, dateStr, applicant, folio) {
   };
 
   doc.autoTable({
-    startY: 176,
+    startY: tableStartY,
     margin: { left: M, right: M, top: 40, bottom: 65 },
     rowPageBreak: 'avoid',
     showHead: 'everyPage',
@@ -1246,6 +1397,33 @@ function _printClientOnly(items, total, dateStr, applicant) {
   const subtotalSinIva = totalGral / 1.16;
   const ivaTotal       = totalGral - subtotalSinIva;
   const folio          = "COT-" + Date.now().toString(36).toUpperCase();
+  const logoUrl        = new URL(LOGO_RELATIVE_PATH, window.location.href).href;
+
+  const safeApp = applicant || {};
+  const appLines = [];
+  const line1 = [
+    safeApp.municipio ? `<strong>Municipio / Corporación:</strong> ${_esc(safeApp.municipio)}` : '',
+    safeApp.dependencia ? `<strong>Área:</strong> ${_esc(safeApp.dependencia)}` : ''
+  ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+  if (line1) appLines.push(line1);
+
+  const line2 = [
+    safeApp.solicitante ? `<strong>Titular:</strong> ${_esc(safeApp.solicitante)}` : '',
+    safeApp.telefono ? `<strong>Tel:</strong> ${_esc(safeApp.telefono)}` : '',
+    safeApp.email ? `<strong>Email:</strong> ${_esc(safeApp.email)}` : ''
+  ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+  if (line2) appLines.push(line2);
+
+  const line3 = [
+    safeApp.rfc ? `<strong>RFC:</strong> ${_esc(safeApp.rfc)}` : '',
+    safeApp.domicilio_entrega ? `<strong>Entrega:</strong> ${_esc(safeApp.domicilio_entrega)}` : '',
+    safeApp.domicilio_fiscal ? `<strong>Dom. Fiscal:</strong> ${_esc(safeApp.domicilio_fiscal)}` : ''
+  ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+  if (line3) appLines.push(line3);
+
+  const appBoxHTML = appLines.length > 0
+    ? appLines.join('<br/>')
+    : '<strong>Cotización dirigida a:</strong> Público en General / A quien corresponda';
 
   const rowsHTML = items.map(item => {
     const unitBase  = item.unitPrice / 1.16;
@@ -1256,9 +1434,10 @@ function _printClientOnly(items, total, dateStr, applicant) {
         <td>
           <strong>${_esc(item.name)}</strong>
           ${item.variant ? `<br/><small>(${_esc(item.variant)})</small>` : ''}
+          ${item.slotInfo ? `<br/><small style="color:#b45309">${_esc(item.slotInfo)}</small>` : ''}
           <div style="font-family:monospace;font-size:8px;color:#888">${_esc(item.sku)}</div>
         </td>
-        <td style="text-align:center">${item.color || '—'}</td>
+        <td style="text-align:center">${_esc(item.color || '—')}</td>
         <td style="text-align:center;font-weight:bold">${_esc(item.size)}</td>
         <td style="text-align:center;font-weight:bold">${item.qty}</td>
         ${SHOW_PRICES ? `
@@ -1275,43 +1454,206 @@ function _printClientOnly(items, total, dateStr, applicant) {
   const win = window.open('', '_blank', 'width=1000,height=800');
   if (!win) { window.print(); return; }
 
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>${SHOW_PRICES ? 'Cotización' : 'Requisición'} ${folio}</title>
+  win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><title>${SHOW_PRICES ? 'Cotización Formal' : 'Requisición Formal'} ${folio}</title>
     <style>
-      body{font-family:'Segoe UI',sans-serif;margin:30px;color:#112240;font-size:11px}
-      .hdr{background:#0A192F;color:#FFD700;padding:15px;border-radius:6px;display:flex;justify-content:space-between}
-      .app-box{background:#f8fafc;border:1px solid #cbd5e1;padding:10px 14px;border-radius:6px;margin:12px 0}
-      table{width:100%;border-collapse:collapse;margin-top:10px}
-      th{background:#1E3A5F;color:#FFD700;padding:7px;text-align:left;font-size:10px}
-      td{padding:6px;border-bottom:1px solid #e2e8f0}
-      .tot{background:#f1f5f9;font-weight:bold}
-      .cond{margin-top:15px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;font-size:9.5px;color:#475569}
+      *, *::before, *::after {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        margin: 24px;
+        color: #112240;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+      .hdr {
+        background: #0A192F;
+        color: #FFD700;
+        padding: 14px 18px;
+        border-radius: 6px;
+        border-bottom: 3.5px solid #FFD700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .hdr-brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .hdr-logo {
+        height: 58px;
+        width: auto;
+        max-width: 96px;
+        object-fit: contain;
+        flex-shrink: 0;
+        border-radius: 4px;
+      }
+      .hdr-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.8px;
+        color: #FFD700;
+        line-height: 1.15;
+      }
+      .hdr-sub {
+        font-size: 9px;
+        color: #cbd5e1;
+        letter-spacing: 0.5px;
+        margin-top: 3px;
+        text-transform: uppercase;
+      }
+      .hdr-meta {
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .hdr-doc-type {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: #f8fafc;
+        text-transform: uppercase;
+      }
+      .hdr-folio {
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-size: 14px;
+        font-weight: 800;
+        color: #FFD700;
+        margin: 2px 0;
+      }
+      .hdr-date {
+        font-size: 9.5px;
+        color: #cbd5e1;
+      }
+      .app-box {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-left: 3.5px solid #1E3A5F;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin: 12px 0;
+        line-height: 1.6;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+      th {
+        background: #1E3A5F;
+        color: #FFD700;
+        padding: 7px 6px;
+        text-align: left;
+        font-size: 9.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+      td {
+        padding: 6px;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: middle;
+      }
+      tbody tr:nth-child(even) {
+        background: #f8fafc;
+      }
+      .tot {
+        background: #f1f5f9;
+        font-weight: bold;
+      }
+      .tot-final {
+        background: #0A192F;
+        color: #FFD700;
+        font-weight: bold;
+      }
+      .cond {
+        margin-top: 15px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 10px 12px;
+        font-size: 9.5px;
+        color: #475569;
+      }
+      @media print {
+        @page { size: letter; margin: 12mm; }
+        body {
+          margin: 0;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .hdr, th, .tot, .tot-final, .app-box, .cond {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
     </style>
     </head><body>
-      <div class="hdr">
-        <div><h2 style="margin:0">${COMPANY_NAME}</h2><small>EQUIPAMIENTO POLICIAL Y SEGURIDAD MUNICIPAL</small></div>
-        <div style="text-align:right"><h3 style="margin:0">${folio}</h3><small>${dateStr}</small></div>
-      </div>
-      <div class="app-box">
-        <strong>Solicitante:</strong> ${_esc(applicant.municipio)} | <strong>Área:</strong> ${_esc(applicant.dependencia)}<br/>
-        <strong>Titular:</strong> ${_esc(applicant.solicitante)} | <strong>Tel:</strong> ${_esc(applicant.telefono)} | <strong>Email:</strong> ${_esc(applicant.email)}
-      </div>
+      <header class="hdr">
+        <div class="hdr-brand">
+          <img id="print-logo" class="hdr-logo" src="${_esc(logoUrl)}" alt="${_esc(COMPANY_NAME)}" />
+          <div>
+            <h1 class="hdr-title">${_esc(COMPANY_NAME.toUpperCase())}</h1>
+            <div class="hdr-sub">EQUIPAMIENTO POLICIAL, UNIFORMES Y SEGURIDAD MUNICIPAL</div>
+          </div>
+        </div>
+        <div class="hdr-meta">
+          <div class="hdr-doc-type">${SHOW_PRICES ? 'COTIZACIÓN FORMAL' : 'REQUISICIÓN FORMAL'}</div>
+          <div class="hdr-folio">${_esc(folio)}</div>
+          <div class="hdr-date">Fecha: ${_esc(dateStr)}</div>
+        </div>
+      </header>
+      <div class="app-box">${appBoxHTML}</div>
       <table>
-        <thead><tr><th>Partida / Producto</th><th>Color</th><th>Talla</th><th>Cant.</th>${SHOW_PRICES ? '<th>Precio U.</th><th>IVA 16%</th><th>Subtotal</th>' : '<th>Estatus</th>'}</tr></thead>
+        <thead>
+          <tr>
+            <th>Partida / Producto</th>
+            <th style="text-align:center">Color</th>
+            <th style="text-align:center">Talla</th>
+            <th style="text-align:center">Cant.</th>
+            ${SHOW_PRICES
+              ? '<th style="text-align:right">Precio U.</th><th style="text-align:right">IVA 16%</th><th style="text-align:right">Subtotal</th>'
+              : '<th style="text-align:right">Estatus</th>'}
+          </tr>
+        </thead>
         <tbody>${rowsHTML}</tbody>
         <tfoot>
           ${SHOW_PRICES ? `
             <tr class="tot"><td colspan="6" style="text-align:right">Subtotal s/IVA:</td><td style="text-align:right">${formatMXN(subtotalSinIva)}</td></tr>
             <tr class="tot"><td colspan="6" style="text-align:right">IVA 16%:</td><td style="text-align:right">${formatMXN(ivaTotal)}</td></tr>
-            <tr style="background:#0A192F;color:#FFD700;font-weight:bold"><td colspan="6" style="text-align:right">TOTAL C/IVA:</td><td style="text-align:right">${formatMXN(totalGral)}</td></tr>
+            <tr class="tot-final"><td colspan="6" style="text-align:right">TOTAL C/IVA:</td><td style="text-align:right">${formatMXN(totalGral)}</td></tr>
           ` : `
-            <tr style="background:#0A192F;color:#FFD700;font-weight:bold"><td colspan="4" style="text-align:right">TOTAL PIEZAS:</td><td style="text-align:right">${totalPiezas} PZAS</td></tr>
+            <tr class="tot-final"><td colspan="4" style="text-align:right">TOTAL PIEZAS:</td><td style="text-align:right">${totalPiezas} PZAS</td></tr>
           `}
         </tfoot>
       </table>
       <div class="cond">
         <strong>Condiciones B2B:</strong> Vigencia: 15 días naturales · Entrega: 21 días hábiles · Pago: 50% anticipo, 50% contra aviso de entrega · Garantía: 90 días naturales.
       </div>
-      <script>window.onload=()=>{window.print();window.close();}<\/script>
+      <script>
+        (function() {
+          var printed = false;
+          function triggerPrint() {
+            if (printed) return;
+            printed = true;
+            window.focus();
+            window.print();
+            window.close();
+          }
+          var img = document.getElementById('print-logo');
+          if (img && !img.complete) {
+            img.addEventListener('load', function() { setTimeout(triggerPrint, 120); });
+            img.addEventListener('error', function() { img.style.display = 'none'; triggerPrint(); });
+            setTimeout(triggerPrint, 2500);
+          } else {
+            window.addEventListener('load', function() { setTimeout(triggerPrint, 120); });
+            setTimeout(triggerPrint, 1500);
+          }
+        })();
+      <\/script>
     </body></html>`);
   win.document.close();
 }

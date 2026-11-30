@@ -114,22 +114,25 @@ console.log('🚀 Iniciando suite de pruebas unitarias para Blindaje de Órdenes
   console.log(`✔ Test 4: Generación de folio server-side (${folio}) PASÓ`);
 }
 
-// Test 5: Parsing y Validación de Datos del Solicitante B2B (Fase 3)
+// Test 5: Parsing y Validación de Datos del Solicitante B2B (municipio opcional)
 {
+  const DEFAULT_MUNICIPIO = 'Cotización General';
+
   function sanitizeApplicant(rawApplicant, fallbackMunicipio) {
     const applicant = rawApplicant && typeof rawApplicant === 'object' ? rawApplicant : {};
-    const municipio = String(applicant.municipio || fallbackMunicipio || '').trim();
-    if (!municipio || municipio.length < 2 || municipio.length > 150) {
-      throw new Error('Municipio inválido');
+    const rawMunicipio = String(applicant.municipio || fallbackMunicipio || '').trim();
+    if (rawMunicipio.length > 150) {
+      throw new Error('Municipio excede el límite de 150 caracteres');
     }
+    const municipio = rawMunicipio.length >= 2 ? rawMunicipio : DEFAULT_MUNICIPIO;
     return {
       municipio,
-      dependencia: String(applicant.dependencia || '').trim(),
-      solicitante: String(applicant.solicitante || '').trim(),
-      telefono: String(applicant.telefono || '').trim(),
-      email: String(applicant.email || '').trim(),
-      rfc: String(applicant.rfc || '').trim().toUpperCase(),
-      domicilio_entrega: String(applicant.domicilio_entrega || '').trim()
+      dependencia: String(applicant.dependencia || '').trim().slice(0, 150),
+      solicitante: String(applicant.solicitante || '').trim().slice(0, 150),
+      telefono: String(applicant.telefono || '').trim().slice(0, 30),
+      email: String(applicant.email || '').trim().slice(0, 120),
+      rfc: String(applicant.rfc || '').trim().toUpperCase().slice(0, 20),
+      domicilio_entrega: String(applicant.domicilio_entrega || '').trim().slice(0, 250)
     };
   }
 
@@ -148,11 +151,20 @@ console.log('🚀 Iniciando suite de pruebas unitarias para Blindaje de Órdenes
   assert.strictEqual(parsed.rfc, 'MAN850101XYZ', 'El RFC debe convertirse a mayúsculas');
   assert.strictEqual(parsed.telefono, '951 123 4567');
 
-  assert.throws(() => {
-    sanitizeApplicant({ municipio: '' }, '');
-  }, /Municipio inválido/, 'Debe rechazar municipio vacío');
+  const parsedEmpty = sanitizeApplicant({ municipio: '' }, '');
+  assert.strictEqual(parsedEmpty.municipio, DEFAULT_MUNICIPIO, 'Municipio vacío debe usar "Cotización General"');
 
-  console.log('✔ Test 5: Validación y normalización de Solicitante B2B PASÓ');
+  const parsedOmitted = sanitizeApplicant(undefined, undefined);
+  assert.strictEqual(parsedOmitted.municipio, DEFAULT_MUNICIPIO, 'Municipio omitido debe usar "Cotización General"');
+
+  const parsedSingleChar = sanitizeApplicant({ municipio: 'A' }, '');
+  assert.strictEqual(parsedSingleChar.municipio, DEFAULT_MUNICIPIO, 'Municipio de 1 carácter debe usar "Cotización General"');
+
+  assert.throws(() => {
+    sanitizeApplicant({ municipio: 'X'.repeat(151) }, '');
+  }, /150 caracteres/, 'Debe rechazar municipio que exceda 150 caracteres');
+
+  console.log('✔ Test 5: Validación y normalización de Solicitante B2B (municipio opcional) PASÓ');
 }
 
 // Test 6: Codificación y Restauración de Carrito Compartido (?cart=...)
