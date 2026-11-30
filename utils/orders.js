@@ -456,7 +456,7 @@ function _openClientModal() {
                 <h3 class="font-display text-lg font-bold text-navy tracking-wide">
                   DESGLOSE DEL EQUIPO SOLICITADO
                 </h3>
-                <p class="text-xs text-gray-500">Valores unitarios, IVA (16%) y subtotales oficiales.</p>
+                <p class="text-xs text-gray-500">Valores unitarios y subtotales oficiales en MXN.</p>
               </div>
             </div>
             <button data-copy-table="table-a"
@@ -470,7 +470,7 @@ function _openClientModal() {
           </div>
 
           <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
-            <table id="table-a" class="sheet-table w-full border-collapse whitespace-nowrap min-w-[700px]">
+            <table id="table-a" class="sheet-table w-full border-collapse whitespace-nowrap min-w-[640px]">
               <thead>
                 <tr>
                   <th class="text-left">PRODUCTO / SKU</th>
@@ -479,7 +479,6 @@ function _openClientModal() {
                   <th class="text-center">CANT.</th>
                   ${SHOW_PRICES ? `
                     <th class="text-right">PRECIO UNIT.</th>
-                    <th class="text-right">IVA 16%</th>
                     <th class="text-right">SUBTOTAL</th>
                   ` : `
                     <th class="text-right">ESTATUS PRECIO</th>
@@ -491,8 +490,6 @@ function _openClientModal() {
                 ${(function() {
                   const totalGral      = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
                   const totalPiezas    = items.reduce((s, i) => s + i.qty, 0);
-                  const subtotalSinIva = totalGral / 1.16;
-                  const ivaTotal       = totalGral - subtotalSinIva;
                   if (!SHOW_PRICES) {
                     return `
                       <tr class="bg-navy/5">
@@ -511,25 +508,9 @@ function _openClientModal() {
                     `;
                   }
                   return `
-                    <tr>
-                      <td colspan="6" class="text-right font-semibold text-gray-600 text-sm px-4 py-2">
-                        SUBTOTAL S/IVA:
-                      </td>
-                      <td class="text-right font-semibold text-gray-700 text-sm px-4 py-2">
-                        ${formatMXN(subtotalSinIva)}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colspan="6" class="text-right font-semibold text-gray-600 text-sm px-4 py-2">
-                        IVA (16%):
-                      </td>
-                      <td class="text-right font-semibold text-gray-700 text-sm px-4 py-2">
-                        ${formatMXN(ivaTotal)}
-                      </td>
-                    </tr>
                     <tr class="bg-navy/5">
-                      <td colspan="6" class="text-right font-display font-bold text-navy text-sm px-4 py-3">
-                        TOTAL C/IVA:
+                      <td colspan="5" class="text-right font-display font-bold text-navy text-sm px-4 py-3">
+                        TOTAL:
                       </td>
                       <td class="text-right font-display font-bold text-navy text-base px-4 py-3">
                         ${formatMXN(totalGral)}
@@ -858,7 +839,7 @@ function _renderSuccessScreen(folio, applicant, generatedPdf, items, total) {
           <strong class="text-navy">${totalPiezas} piezas</strong>
         </div>
         <div class="flex justify-between pt-1.5 border-t border-slate-200">
-          <span class="text-navy font-bold">${SHOW_PRICES ? 'Importe Total con IVA:' : 'Estatus de Precios:'}</span>
+          <span class="text-navy font-bold">${SHOW_PRICES ? 'Importe Total:' : 'Estatus de Precios:'}</span>
           <strong class="text-gold-dark font-display text-lg font-bold">${SHOW_PRICES ? formatMXN(total) : 'A cotizar institucionalmente'}</strong>
         </div>
       </div>
@@ -1139,7 +1120,6 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
 
   // 3. Tabla de Partidas con AutoTable
   const rows = items.map(item => {
-    const unitBase = item.unitPrice / 1.16;
     if (!SHOW_PRICES) {
       return [
         '', // Dibujado a mano en didDrawCell
@@ -1154,25 +1134,23 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
       item.color || '—',
       item.size || '—',
       String(item.qty),
-      money(unitBase),
-      money(item.unitPrice - unitBase),
+      money(item.unitPrice),
       money(item.qty * item.unitPrice),
     ];
   });
 
-  const colProdW = SHOW_PRICES ? 195 : 290;
+  const colProdW = SHOW_PRICES ? 240 : 290;
   const headCols = SHOW_PRICES
-    ? [['PARTIDA / PRODUCTO / SKU', 'COLOR', 'TALLA', 'CANT.', 'PRECIO U.', 'IVA 16%', 'SUBTOTAL']]
+    ? [['PARTIDA / PRODUCTO / SKU', 'COLOR', 'TALLA', 'CANT.', 'PRECIO U.', 'SUBTOTAL']]
     : [['PARTIDA / PRODUCTO / SKU', 'COLOR', 'TALLA', 'CANT.', 'CONDICIÓN / PRECIO']];
 
   const columnStyles = SHOW_PRICES ? {
     0: { cellWidth: colProdW, halign: 'left' },
-    1: { cellWidth: 50, halign: 'center' },
-    2: { cellWidth: 45, halign: 'center' },
-    3: { cellWidth: 40, halign: 'center', fontStyle: 'bold' },
-    4: { cellWidth: 70, halign: 'right' },
-    5: { cellWidth: 65, halign: 'right' },
-    6: { cellWidth: 75, halign: 'right', fontStyle: 'bold' },
+    1: { cellWidth: 55, halign: 'center' },
+    2: { cellWidth: 50, halign: 'center' },
+    3: { cellWidth: 45, halign: 'center', fontStyle: 'bold' },
+    4: { cellWidth: 75, halign: 'right' },
+    5: { cellWidth: 75, halign: 'right', fontStyle: 'bold' },
   } : {
     0: { cellWidth: colProdW, halign: 'left' },
     1: { cellWidth: 65, halign: 'center' },
@@ -1264,30 +1242,22 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
   }
 
   const bx = PW - M - 230, bw = 230;
-  doc.setDrawColor(...LINE);
-  doc.setLineWidth(0.8);
-  doc.setFillColor(...LIGHT);
-  doc.roundedRect(bx, y, bw, 48, 4, 4, 'FD');
-  
-  if (SHOW_PRICES) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text('Subtotal sin IVA:', bx + 12, y + 17);
-    doc.text(money(subtotalSinIva), bx + bw - 12, y + 17, { align: 'right' });
-    
-    doc.text('IVA Trasladado (16%):', bx + 12, y + 36);
-    doc.text(money(ivaTotal), bx + bw - 12, y + 36, { align: 'right' });
 
+  if (SHOW_PRICES) {
     doc.setFillColor(...NAVY);
-    doc.roundedRect(bx, y + 54, bw, 28, 4, 4, 'F');
+    doc.roundedRect(bx, y + 12, bw, 32, 4, 4, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
+    doc.setFontSize(10);
     doc.setTextColor(...GOLD);
-    doc.text('TOTAL GENERAL (c/IVA):', bx + 12, y + 72);
-    doc.setFontSize(12);
-    doc.text(money(totalGral), bx + bw - 12, y + 73, { align: 'right' });
+    doc.text('TOTAL GENERAL:', bx + 12, y + 32);
+    doc.setFontSize(12.5);
+    doc.text(money(totalGral), bx + bw - 12, y + 33, { align: 'right' });
   } else {
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.8);
+    doc.setFillColor(...LIGHT);
+    doc.roundedRect(bx, y, bw, 48, 4, 4, 'FD');
+
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(71, 85, 105);
@@ -1394,9 +1364,7 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
 
 function _buildTableARows(items) {
   return items.map(item => {
-    const totalLinea    = item.qty * item.unitPrice;
-    const unitPriceBase = item.unitPrice / 1.16;
-    const ivaUnitario   = item.unitPrice - unitPriceBase;
+    const totalLinea = item.qty * item.unitPrice;
 
     return `
       <tr>
@@ -1416,8 +1384,7 @@ function _buildTableARows(items) {
         <td class="px-3 py-2.5 text-center font-bold">${_esc(item.size)}</td>
         <td class="px-3 py-2.5 text-center font-bold text-navy">${item.qty}</td>
         ${SHOW_PRICES ? `
-          <td class="px-4 py-2.5 text-right text-gray-700">${formatMXN(unitPriceBase)}</td>
-          <td class="px-4 py-2.5 text-right text-gray-500 text-sm">${formatMXN(ivaUnitario)}</td>
+          <td class="px-4 py-2.5 text-right text-gray-700">${formatMXN(item.unitPrice)}</td>
           <td class="px-4 py-2.5 text-right font-bold text-navy">
             ${formatMXN(totalLinea)}
           </td>
@@ -1487,8 +1454,6 @@ function _printClientOnly(items, total, dateStr, applicant) {
     : '<strong>Cotización dirigida a:</strong> Público en General / A quien corresponda';
 
   const rowsHTML = items.map(item => {
-    const unitBase  = item.unitPrice / 1.16;
-    const ivaUnit   = item.unitPrice - unitBase;
     const subtotal  = item.qty * item.unitPrice;
     return `
       <tr>
@@ -1502,8 +1467,7 @@ function _printClientOnly(items, total, dateStr, applicant) {
         <td style="text-align:center;font-weight:bold">${_esc(item.size)}</td>
         <td style="text-align:center;font-weight:bold">${item.qty}</td>
         ${SHOW_PRICES ? `
-          <td style="text-align:right">${formatMXN(unitBase)}</td>
-          <td style="text-align:right">${formatMXN(ivaUnit)}</td>
+          <td style="text-align:right">${formatMXN(item.unitPrice)}</td>
           <td style="text-align:right;font-weight:bold">${formatMXN(subtotal)}</td>
         ` : `
           <td style="text-align:right;font-style:italic;color:#666">A cotizar</td>
@@ -1712,16 +1676,14 @@ function _printClientOnly(items, total, dateStr, applicant) {
             <th style="text-align:center">Talla</th>
             <th style="text-align:center">Cant.</th>
             ${SHOW_PRICES
-              ? '<th style="text-align:right">Precio U.</th><th style="text-align:right">IVA 16%</th><th style="text-align:right">Subtotal</th>'
+              ? '<th style="text-align:right">Precio U.</th><th style="text-align:right">Subtotal</th>'
               : '<th style="text-align:right">Estatus</th>'}
           </tr>
         </thead>
         <tbody>${rowsHTML}</tbody>
         <tfoot>
           ${SHOW_PRICES ? `
-            <tr class="tot"><td colspan="6" style="text-align:right">Subtotal s/IVA:</td><td style="text-align:right">${formatMXN(subtotalSinIva)}</td></tr>
-            <tr class="tot"><td colspan="6" style="text-align:right">IVA 16%:</td><td style="text-align:right">${formatMXN(ivaTotal)}</td></tr>
-            <tr class="tot-final"><td colspan="6" style="text-align:right">TOTAL C/IVA:</td><td style="text-align:right">${formatMXN(totalGral)}</td></tr>
+            <tr class="tot-final"><td colspan="5" style="text-align:right">TOTAL:</td><td style="text-align:right">${formatMXN(totalGral)}</td></tr>
           ` : `
             <tr class="tot-final"><td colspan="4" style="text-align:right">TOTAL PIEZAS:</td><td style="text-align:right">${totalPiezas} PZAS</td></tr>
           `}

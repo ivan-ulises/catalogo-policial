@@ -139,7 +139,7 @@ function _buildOrderMessage(items, total, municipio = '') {
     separator,
     `📦 *Total de piezas solicitadas: ${totalQty}*`,
     SHOW_PRICES
-      ? `💰 *TOTAL ESTIMADO (IVA INCLUIDO): ${formatMXN(total)} MXN*`
+      ? `💰 *TOTAL ESTIMADO: ${formatMXN(total)} MXN*\n_Nota: Los precios no incluyen IVA, en caso de requerir factura se cobrará el IVA._`
       : `📋 *Precios:* _Sujetos a cotización formal institucional_`,
     separator,
   ].join('\n');

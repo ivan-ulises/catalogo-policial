@@ -3,6 +3,15 @@
 Todas las modificaciones notables a este proyecto se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.7] — 2026-11-30
+### Modificado
+* **Eliminación de Desglose y Etiquetas de IVA en Cotización, PDF, Impresión y Catálogo:**
+  * Se eliminó la columna `IVA 16%` y las filas `Subtotal s/IVA` / `IVA (16%)` del modal de cotización, del PDF vectorial Carta (`_buildInvoicePDF`), de la hoja de impresión (`_printClientOnly`) y del correo de notificación (`netlify/functions/orders.js`).
+  * Ahora los precios unitarios y subtotales se muestran directamente a precio neto (`PRECIO U.` y `SUBTOTAL` → `TOTAL`), conservando al final la leyenda obligatoria: *"Nota: Los precios no incluyen IVA, en caso de requerir factura se cobrará el IVA."*
+  * Se retiraron las etiquetas `"IVA Incluido"` de tarjetas, ficha técnica, matriz de tallas, carrito y mensaje de WhatsApp.
+
+---
+
 ## [1.5.6] — 2026-11-30
 ### Añadido & Modificado
 * **Marca de Agua Centrada y Leyenda de IVA en PDF e Impresión (`utils/orders.js`):**

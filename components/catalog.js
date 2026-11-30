@@ -1033,7 +1033,7 @@ function _buildCardHTML(p, index) {
               </span>
             </div>
             <span class="text-[10px] text-gold-dark font-bold uppercase tracking-widest mt-0.5">
-              IVA Incluido (16%)
+              Precios en MXN
             </span>
           </div>
         ` : `
@@ -1556,7 +1556,7 @@ function _openTechSheetModal(product) {
                   <span class="font-display text-2xl font-bold text-navy">
                     ${formatMXN(product.price)}
                   </span>
-                  <span class="block text-[10px] text-gold-dark font-bold uppercase">IVA Incluido</span>
+                  <span class="block text-[10px] text-gold-dark font-bold uppercase">MXN</span>
                 ` : `
                   <span class="inline-flex items-center text-xs font-bold text-navy bg-navy/5 px-2.5 py-1 rounded-md border border-navy/10 uppercase">
                     Precio a cotizar
@@ -1739,7 +1739,7 @@ function _openExpandedMatrixModal(product) {
             <span class="text-xs text-slate-soft font-mono">SKU: ${_escapeHTML(product.sku || product.id)}</span>
             ${SHOW_PRICES ? `
               <div class="font-display text-xl font-bold text-white">
-                ${formatMXN(product.price)} <span class="text-xs text-gold font-normal">IVA Incluido</span>
+                ${formatMXN(product.price)} <span class="text-xs text-gold font-normal">MXN</span>
               </div>
             ` : `
               <div class="font-display text-sm font-bold text-gold uppercase tracking-wider mt-0.5">

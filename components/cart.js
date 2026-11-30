@@ -222,7 +222,7 @@ function _buildPanelShell() {
       <div class="bg-navy rounded-xl p-4 flex justify-between items-center shadow-md">
         <div>
           <span class="font-display text-sm text-slate-light tracking-wide block">
-            ${SHOW_PRICES ? 'TOTAL (IVA INCLUIDO):' : 'TOTAL DE REQUISICIÓN:'}
+            ${SHOW_PRICES ? 'TOTAL ESTIMADO:' : 'TOTAL DE REQUISICIÓN:'}
           </span>
           <span class="text-[10px] text-slate-soft">
             ${SHOW_PRICES ? 'Precios oficiales en MXN' : 'Precios a cotizar formalmente'}

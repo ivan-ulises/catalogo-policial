@@ -395,9 +395,8 @@ exports.handler = async (event, context) => {
           <hr/>
           <p><strong>Total de Piezas:</strong> ${totalPiezas}</p>
           <p><strong>Detalle de Partidas:</strong> ${detallesList.join(' | ')}</p>
-          <p><strong>Subtotal s/IVA:</strong> $${computedSubtotalSinIVA.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
-          <p><strong>IVA (16%):</strong> $${computedIVA.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
-          <p><strong>Total Oficial (c/IVA):</strong> $${computedTotalMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
+          <p><strong>Total Oficial:</strong> $${computedTotalMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
+          <p><em>Nota: Los precios no incluyen IVA, en caso de requerir factura se cobrará el IVA.</em></p>
           <hr/>
           <p>Adjunto encontrarás el documento formal en PDF para expediente y validación técnica.</p>
         `;
