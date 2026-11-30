@@ -92,8 +92,29 @@ function _loadLogoDataUrl() {
           ctx.drawImage(img, 0, 0, targetW, targetH);
 
           const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+
+          // Generar versión marca de agua (semitransparente sobre blanco, grande y ligera)
+          const wmMaxH = 360;
+          const wmScale = Math.min(1, wmMaxH / naturalH);
+          const wmW = Math.max(1, Math.round(naturalW * wmScale));
+          const wmH = Math.max(1, Math.round(naturalH * wmScale));
+          const wmCanvas = document.createElement('canvas');
+          wmCanvas.width = wmW;
+          wmCanvas.height = wmH;
+          const wmCtx = wmCanvas.getContext('2d');
+          let watermarkDataUrl = null;
+          if (wmCtx) {
+            wmCtx.fillStyle = '#FFFFFF';
+            wmCtx.fillRect(0, 0, wmW, wmH);
+            wmCtx.globalAlpha = 0.09;
+            wmCtx.drawImage(img, 0, 0, wmW, wmH);
+            wmCtx.globalAlpha = 1.0;
+            watermarkDataUrl = wmCanvas.toDataURL('image/jpeg', 0.85);
+          }
+
           _cachedLogoData = {
             dataUrl,
+            watermarkDataUrl,
             format: 'JPEG',
             width: targetW,
             height: targetH,
@@ -949,6 +970,29 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
   const ivaTotal       = totalGral - subtotalSinIva;
   const totalPiezas    = items.reduce((s, i) => s + i.qty, 0);
 
+  // Helper para dibujar la marca de agua del escudo centrada detrás del contenido
+  const drawWatermark = () => {
+    const wmSrc = logoData && (logoData.watermarkDataUrl || logoData.dataUrl);
+    if (!wmSrc) return;
+    try {
+      const ratio = logoData.aspectRatio || 1;
+      let wmW = 340;
+      let wmH = wmW / ratio;
+      if (wmH > 380) {
+        wmH = 380;
+        wmW = wmH * ratio;
+      }
+      const wmX = (PW - wmW) / 2;
+      const wmY = (PH - wmH) / 2 + 15;
+      doc.addImage(wmSrc, 'JPEG', wmX, wmY, wmW, wmH);
+    } catch (wmErr) {
+      console.warn('[orders] No se pudo dibujar la marca de agua en el PDF:', wmErr);
+    }
+  };
+
+  // Dibujar marca de agua en la página 1 antes de encabezado y tabla
+  drawWatermark();
+
   // 1. Membrete Superior con Logotipo Oficial
   const hdrY = 36;
   const hdrH = 66;
@@ -1164,7 +1208,12 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
       cellPadding: 6
     },
     columnStyles,
-    alternateRowStyles: { fillColor: LIGHT },
+    alternateRowStyles: { fillColor: false },
+    willDrawPage: (data) => {
+      if (data.pageNumber > 1) {
+        drawWatermark();
+      }
+    },
     didParseCell: (data) => {
       if (data.section === 'head' && data.column.index === 0) data.cell.styles.halign = 'left';
       if (SHOW_PRICES && data.section === 'head' && data.column.index >= 4) data.cell.styles.halign = 'right';
@@ -1273,8 +1322,9 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
 
   // 5. Condiciones Institucionales B2B (Fase 3 Requisito 3)
   let cy = y + 92;
-  if (cy + 75 > PH - 65) {
+  if (cy + 105 > PH - 65) {
     doc.addPage();
+    drawWatermark();
     cy = 45;
   }
 
@@ -1298,13 +1348,24 @@ function _buildInvoicePDF(items, dateStr, applicant, folio, logoData = null) {
     '3. Condiciones de pago: 50% de anticipo al inicio de producción y 50% finiquito contra aviso de embarque o entrega física.',
     '4. Garantía: 90 días naturales contra defectos de confección o vicios ocultos de materiales en uso normal.',
     SHOW_PRICES
-      ? '5. Variación de precios: Precios en MXN, IVA 16% incluido. Sujetos a confirmación formal mediante contrato o pedido institucional.'
+      ? '5. Facturación: Los precios no incluyen IVA; en caso de requerir factura se cobrará el IVA.'
       : '5. Precios institucionales: Los precios formales serán proporcionados por la dirección comercial en la propuesta económica definitiva.'
   ];
 
   condiciones.forEach((c, idx) => {
     doc.text(c, M + 10, cy + 24 + idx * 9);
   });
+
+  // Leyenda final obligatoria sobre IVA y facturación
+  const ly = cy + 80;
+  doc.setFillColor(255, 251, 235);
+  doc.setDrawColor(217, 179, 16);
+  doc.setLineWidth(0.8);
+  doc.roundedRect(M, ly, CW, 24, 3, 3, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...NAVY);
+  doc.text('Nota: Los precios no incluyen IVA, en caso de requerir factura se cobrará el IVA.', PW / 2, ly + 15, { align: 'center' });
 
   // 6. Pie de Página en Todas las Páginas
   const pages = doc.getNumberOfPages();
@@ -1463,10 +1524,30 @@ function _printClientOnly(items, total, dateStr, applicant) {
       }
       body {
         font-family: 'Segoe UI', Arial, sans-serif;
-        margin: 24px;
+        margin: 0;
+        padding: 24px;
         color: #112240;
         font-size: 11px;
         line-height: 1.45;
+        position: relative;
+        min-height: 100vh;
+      }
+      .watermark-logo {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 430px;
+        max-width: 72%;
+        height: auto;
+        opacity: 0.10;
+        border-radius: 16px;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .page-content {
+        position: relative;
+        z-index: 1;
       }
       .hdr {
         background: #0A192F;
@@ -1542,6 +1623,7 @@ function _printClientOnly(items, total, dateStr, applicant) {
         width: 100%;
         border-collapse: collapse;
         margin-top: 10px;
+        background: transparent;
       }
       th {
         background: #1E3A5F;
@@ -1556,12 +1638,13 @@ function _printClientOnly(items, total, dateStr, applicant) {
         padding: 6px;
         border-bottom: 1px solid #e2e8f0;
         vertical-align: middle;
+        background: transparent;
       }
       tbody tr:nth-child(even) {
-        background: #f8fafc;
+        background: rgba(248, 250, 252, 0.45);
       }
       .tot {
-        background: #f1f5f9;
+        background: rgba(241, 245, 249, 0.78);
         font-weight: bold;
       }
       .tot-final {
@@ -1571,27 +1654,41 @@ function _printClientOnly(items, total, dateStr, applicant) {
       }
       .cond {
         margin-top: 15px;
-        background: #f8fafc;
+        background: rgba(248, 250, 252, 0.85);
         border: 1px solid #e2e8f0;
         border-radius: 6px;
         padding: 10px 12px;
         font-size: 9.5px;
         color: #475569;
       }
+      .iva-legend {
+        margin-top: 12px;
+        background: rgba(255, 251, 235, 0.92);
+        border: 1px solid #d9b310;
+        border-radius: 6px;
+        padding: 9px 12px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #0A192F;
+        text-align: center;
+      }
       @media print {
-        @page { size: letter; margin: 12mm; }
+        @page { size: letter; margin: 0; }
         body {
           margin: 0;
+          padding: 13mm 14mm;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
-        .hdr, th, .tot, .tot-final, .app-box, .cond {
+        .hdr, th, .tot, .tot-final, .app-box, .cond, .iva-legend, .watermark-logo {
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
       }
     </style>
     </head><body>
+      <img class="watermark-logo" src="${_esc(logoUrl)}" alt="" aria-hidden="true" />
+      <div class="page-content">
       <header class="hdr">
         <div class="hdr-brand">
           <img id="print-logo" class="hdr-logo" src="${_esc(logoUrl)}" alt="${_esc(COMPANY_NAME)}" />
@@ -1632,6 +1729,10 @@ function _printClientOnly(items, total, dateStr, applicant) {
       </table>
       <div class="cond">
         <strong>Condiciones B2B:</strong> Vigencia: 15 días naturales · Entrega: 21 días hábiles · Pago: 50% anticipo, 50% contra aviso de entrega · Garantía: 90 días naturales.
+      </div>
+      <div class="iva-legend">
+        Nota: Los precios no incluyen IVA, en caso de requerir factura se cobrará el IVA.
+      </div>
       </div>
       <script>
         (function() {

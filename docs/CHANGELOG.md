@@ -3,6 +3,15 @@
 Todas las modificaciones notables a este proyecto se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.6] — 2026-11-30
+### Añadido & Modificado
+* **Marca de Agua Centrada y Leyenda de IVA en PDF e Impresión (`utils/orders.js`):**
+  * **Marca de agua del escudo oficial:** Logotipo `Imagenes/logo_suministros_a_r.png` semitransparente y grande centrado detrás de la tabla tanto en el PDF Carta (`jsPDF`, pre-procesado en canvas para compatibilidad universal) como en la vista de impresión (`_printClientOnly`), con filas translúcidas para no obstruir la marca de agua.
+  * **Leyenda final sobre IVA y facturación:** Se añadió al final del documento la leyenda destacada *"Nota: Los precios no incluyen IVA, en caso de requerir factura se cobrará el IVA."*
+  * **Limpieza de impresión (`@page { margin: 0 }`):** Eliminación de encabezados/pies automáticos del navegador (`about:blank`, fecha/hora) en la hoja impresa.
+
+---
+
 ## [1.5.5] — 2026-11-30
 ### Añadido & Modificado
 * **Datos Oficiales del Solicitante Opcionales (`utils/orders.js`, `netlify/functions/orders.js`):**
