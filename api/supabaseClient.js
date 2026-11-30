@@ -26,7 +26,7 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Gorra acrílica táctica fabricada en tela gabardina de alta resistencia con 1 bordado institucional incluido.',
     unidad_medida: 'Pieza',
     tallas_disponibles: 'Unitalla',
-    precio_unitario: 100,
+    precio_unitario: 170,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/gorra_gabardina_1x1_dxikls.webp',
     variantes_precio: '',
     precio_compartimiento_extra: null
@@ -54,7 +54,7 @@ export const FALLBACK_CATALOG = [
     tallas_disponibles: 'CH, M, G, XG',
     precio_unitario: 390,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963395/playera_tipo_polo_polyester_1x1_hb98oo.webp, https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963394/playera_tipo_polo_algodon_1x1_dpk5xi.webp',
-    variantes_precio: 'M. Corta (Algodón):380, M. Corta (Poliéster):395',
+    variantes_precio: 'M. Corta (Algodón):390, M. Corta (Poliéster):390',
     precio_compartimiento_extra: null
   },
   {
@@ -65,7 +65,7 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Playera tipo polo institucional confeccionada en Poliéster o Algodón para servicio operativo.',
     unidad_medida: 'Pieza',
     tallas_disponibles: 'CH, M, G, XG',
-    precio_unitario: 380,
+    precio_unitario: 390,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963394/playera_normal_polyester_algodon_1x1_u5y1xv.webp',
     variantes_precio: '',
     precio_compartimiento_extra: null
@@ -78,7 +78,7 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Playera táctica manga larga de materiales combinados (torso transpirable y mangas ripstop con bolsas).',
     unidad_medida: 'Pieza',
     tallas_disponibles: 'CH, M, G, XG',
-    precio_unitario: 500,
+    precio_unitario: 390,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963394/playera_rapida_1x1_no05ey.webp',
     variantes_precio: '',
     precio_compartimiento_extra: null
@@ -91,7 +91,7 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Pantalón táctico operativo corte aviador (ligeramente entubado) con múltiples bolsas cargo y refuerzos.',
     unidad_medida: 'Pieza',
     tallas_disponibles: '30, 32, 34, 36, 38, 40, 42',
-    precio_unitario: 720,
+    precio_unitario: 740,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963393/pantalon_de_aviador_1x1_fx5bcd.webp',
     variantes_precio: '',
     precio_compartimiento_extra: null
@@ -104,7 +104,7 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Pantalón táctico corte holgado tipo Mando Único en tela ripstop antidesgarre e hidro-repelente.',
     unidad_medida: 'Pieza',
     tallas_disponibles: '30, 32, 34, 36, 38, 40, 42',
-    precio_unitario: 720,
+    precio_unitario: 740,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963393/pantalon_mando_unico_1x1_pr1pnb.webp',
     variantes_precio: '',
     precio_compartimiento_extra: null
@@ -117,9 +117,9 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Chamarra térmica operativa disponible en tres estilos: con gorro, sin gorro y versión desmontable que se hace chaleco.',
     unidad_medida: 'Pieza',
     tallas_disponibles: 'CH, M, G, XG',
-    precio_unitario: 870,
+    precio_unitario: 730,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/chamarra_swat_sin_gorro_1x1_fw3tti.webp, https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/chamarra_swat_con_gorro_1x1_hpjzoz.webp, https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/chamarra_swat_chaleco_1x1_preer9.webp',
-    variantes_precio: 'Con Gorro:870, Sin Gorro:870, Con Chaleco Desmontable:870',
+    variantes_precio: 'Con Gorro:730, Sin Gorro:730, Con Chaleco Desmontable:730',
     precio_compartimiento_extra: null
   },
   {
@@ -130,9 +130,9 @@ export const FALLBACK_CATALOG = [
     descripcion: 'Calzado táctico de uso rudo disponible en modelos TRS / Gladiador, Duty Gear y 5.11 con suela antiderrapante.',
     unidad_medida: 'Par',
     tallas_disponibles: '24, 25, 26, 27, 28, 29',
-    precio_unitario: 950,
+    precio_unitario: 1420,
     imagen_url: 'https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/bota_duty_gear_1x1_anmwag.webp, https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/bota_511_1x1_sjr94e.webp, https://res.cloudinary.com/ds67nmhwl/image/upload/q_auto/f_auto/v1775963391/bota_trs_o_gladiador_1x1_n6iloc.webp',
-    variantes_precio: 'Gladiador TRS:950, Duty Gear:1400, 5.11 Táctica:3500',
+    variantes_precio: 'Gladiador TRS:1420, Duty Gear:1420, 5.11 Táctica:1420',
     precio_compartimiento_extra: null
   },
   {
@@ -209,8 +209,9 @@ export const FALLBACK_CATALOG = [
  * @returns {string}
  */
 function resolveCategory(name, rawPartida) {
-  if (rawPartida && rawPartida.trim() !== '') {
-    return rawPartida.trim();
+  const cleanedPartida = rawPartida ? rawPartida.trim() : '';
+  if (cleanedPartida !== '' && cleanedPartida.toLowerCase() !== 'general') {
+    return cleanedPartida;
   }
   const n = (name || '').toLowerCase();
   if (n.includes('bota') || n.includes('calzado') || n.includes('zapato')) {
@@ -280,6 +281,52 @@ function parseVariants(rawVariants, defaultPrice) {
 }
 
 /**
+ * Aplica los precios oficiales autorizados por tipo de prenda (Gorra: 170, Chamarra: 730,
+ * Playera: 390, Pantalón: 740, Botas: 1420), garantizando consistencia independientemente
+ * de lo que traiga el CSV externo.
+ *
+ * @param {string} name
+ * @returns {number|null}
+ */
+function getOfficialOverridePrice(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('gorra')) return 170;
+  if (n.includes('chamarra')) return 730;
+  if (n.includes('playera') || n.includes('polo')) return 390;
+  if (n.includes('pantalon') || n.includes('pantalón')) return 740;
+  if (n.includes('bota')) return 1420;
+  return null;
+}
+
+/**
+ * Devuelve variantes por defecto cuando la base de datos no almacena la columna `variantes_precio`.
+ * @param {string} name
+ * @returns {string}
+ */
+function getDefaultVariantsString(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('playera tipo polo') && !n.includes('normal')) {
+    return 'M. Corta (Algodón):390, M. Corta (Poliéster):390';
+  }
+  if (n.includes('chamarra')) {
+    return 'Con Gorro:730, Sin Gorro:730, Con Chaleco Desmontable:730';
+  }
+  if (n.includes('bota')) {
+    return 'Gladiador TRS:1420, Duty Gear:1420, 5.11 Táctica:1420';
+  }
+  if (n.includes('baston') || n.includes('bastón')) {
+    return 'Retráctil:370, PR-24:370';
+  }
+  if (n.includes('lampara') || n.includes('lámpara')) {
+    return 'Compacta Aluminio:400, Trupper 10 Horas:470';
+  }
+  if (n.includes('radio')) {
+    return 'Zona Montañosa:4900, Zona Recta:4900';
+  }
+  return '';
+}
+
+/**
  * Mapeo normalizado de cualquier fila (Supabase, CSV o Fallback) al modelo del frontend.
  * @param {Object} row
  * @param {number} index
@@ -311,9 +358,15 @@ function buildProduct(row, index = 0) {
       .filter(Boolean);
   }
 
-  // Precio base y variantes
-  let basePrice = parsePriceValue(row.precio_unitario);
-  const variants = parseVariants(row.variantes_precio || row.variantes, basePrice);
+  // Precio base y variantes con sincronización de precios oficiales
+  const overridePrice = getOfficialOverridePrice(name);
+  let basePrice = overridePrice !== null ? overridePrice : parsePriceValue(row.precio_unitario);
+  const rawVariants = row.variantes_precio || row.variantes || getDefaultVariantsString(name);
+  let variants = parseVariants(rawVariants, basePrice);
+
+  if (overridePrice !== null && variants && variants.length > 0) {
+    variants = variants.map(v => ({ ...v, price: overridePrice }));
+  }
 
   // Si el producto no tenía precio base directo pero sí precios en sus variantes (ej. Botas o Lámpara)
   if (basePrice === 0 && variants && variants.length > 0) {

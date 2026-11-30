@@ -20,7 +20,7 @@
  * - false: Modo catálogo puro / requisición institucional ("Precio a cotizar").
  * - true:  Muestra precios unitarios, IVA 16%, subtotales y totales en MXN.
  */
-export const SHOW_PRICES = false;
+export const SHOW_PRICES = true;
 
 // ─── Formateador de moneda ─────────────────────────────────────
 

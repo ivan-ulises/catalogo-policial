@@ -12,22 +12,48 @@ const RATE_LIMIT_MAX_REQUESTS = 10;
 // Catálogo maestro de respaldo en servidor para garantizar validación oficial
 // incluso si Supabase se encuentra temporalmente en mantenimiento o sin conexión.
 const SERVER_FALLBACK_CATALOG = new Map([
-  ['PROD-01', { id_producto: 'PROD-01', nombre_bien: 'Gorra Gabardina', precio_unitario: 100 }],
+  ['PROD-01', { id_producto: 'PROD-01', nombre_bien: 'Gorra Gabardina', precio_unitario: 170 }],
+  ['PROD-968euheuw', { id_producto: 'PROD-968euheuw', nombre_bien: 'Gorra Gabardina', precio_unitario: 170 }],
   ['PROD-02', { id_producto: 'PROD-02', nombre_bien: 'Gorra Licra', precio_unitario: 170 }],
+  ['PROD-8jircxm3c', { id_producto: 'PROD-8jircxm3c', nombre_bien: 'Gorra Lira', precio_unitario: 170 }],
   ['POLO-01', { id_producto: 'POLO-01', nombre_bien: 'Playera tipo Polo', precio_unitario: 390 }],
   ['PROD-03', { id_producto: 'PROD-03', nombre_bien: 'Playera tipo Polo', precio_unitario: 390 }],
-  ['PROD-04', { id_producto: 'PROD-04', nombre_bien: 'Playera tipo Polo Normal', precio_unitario: 380 }],
-  ['PROD-05', { id_producto: 'PROD-05', nombre_bien: 'Playera Rápida Táctica', precio_unitario: 500 }],
-  ['PROD-06', { id_producto: 'PROD-06', nombre_bien: 'Pantalón de Aviador', precio_unitario: 720 }],
-  ['PROD-07', { id_producto: 'PROD-07', nombre_bien: 'Pantalón Mando', precio_unitario: 720 }],
-  ['PROD-08', { id_producto: 'PROD-08', nombre_bien: 'Chamarra SWAT', precio_unitario: 870 }],
-  ['PROD-09', { id_producto: 'PROD-09', nombre_bien: 'Botas Tácticas Policiales', precio_unitario: 950 }],
+  ['PROD-04', { id_producto: 'PROD-04', nombre_bien: 'Playera tipo Polo Normal', precio_unitario: 390 }],
+  ['PROD-9jofm3c56', { id_producto: 'PROD-9jofm3c56', nombre_bien: 'Playera tipo Polo Normal', precio_unitario: 390 }],
+  ['PROD-05', { id_producto: 'PROD-05', nombre_bien: 'Playera Rápida Táctica', precio_unitario: 390 }],
+  ['PROD-zdevvzev6', { id_producto: 'PROD-zdevvzev6', nombre_bien: 'Playera Rapida', precio_unitario: 390 }],
+  ['PROD-06', { id_producto: 'PROD-06', nombre_bien: 'Pantalón de Aviador', precio_unitario: 740 }],
+  ['PROD-vejo8dd8a', { id_producto: 'PROD-vejo8dd8a', nombre_bien: 'Pantalón de Aviador', precio_unitario: 740 }],
+  ['PROD-07', { id_producto: 'PROD-07', nombre_bien: 'Pantalón Mando', precio_unitario: 740 }],
+  ['PROD-6qjv5j3en', { id_producto: 'PROD-6qjv5j3en', nombre_bien: 'Pantalón Mando', precio_unitario: 740 }],
+  ['PROD-08', { id_producto: 'PROD-08', nombre_bien: 'Chamarra SWAT', precio_unitario: 730 }],
+  ['PROD-6z3izkd55', { id_producto: 'PROD-6z3izkd55', nombre_bien: 'Chamarra Swat', precio_unitario: 730 }],
+  ['PROD-09', { id_producto: 'PROD-09', nombre_bien: 'Botas Tácticas Policiales', precio_unitario: 1420 }],
+  ['PROD-zw1dzh5s6', { id_producto: 'PROD-zw1dzh5s6', nombre_bien: 'Botas', precio_unitario: 1420 }],
   ['PROD-10', { id_producto: 'PROD-10', nombre_bien: 'Bastón Policial', precio_unitario: 370 }],
+  ['PROD-q6xp7hd8f', { id_producto: 'PROD-q6xp7hd8f', nombre_bien: 'Baston', precio_unitario: 370 }],
   ['PROD-11', { id_producto: 'PROD-11', nombre_bien: 'Silbato Táctico Policial', precio_unitario: 95 }],
+  ['PROD-vnqvj0nq1', { id_producto: 'PROD-vnqvj0nq1', nombre_bien: 'Silbato', precio_unitario: 95 }],
   ['PROD-12', { id_producto: 'PROD-12', nombre_bien: 'Lámpara Táctica Recargable', precio_unitario: 400 }],
+  ['PROD-j8m9l2u4d', { id_producto: 'PROD-j8m9l2u4d', nombre_bien: 'Lampara', precio_unitario: 400 }],
   ['PROD-13', { id_producto: 'PROD-13', nombre_bien: 'Radio Kenwood Portátil', precio_unitario: 4900 }],
-  ['PROD-14', { id_producto: 'PROD-14', nombre_bien: 'Fornitura Táctica Completa', precio_unitario: 700 }]
+  ['PROD-e4fhzxf8x', { id_producto: 'PROD-e4fhzxf8x', nombre_bien: 'Radio Kenwood', precio_unitario: 4900 }],
+  ['PROD-14', { id_producto: 'PROD-14', nombre_bien: 'Fornitura Táctica Completa', precio_unitario: 700 }],
+  ['PROD-t6tr1t74b', { id_producto: 'PROD-t6tr1t74b', nombre_bien: 'Fornitura', precio_unitario: 700 }]
 ]);
+
+function getOfficialServerPrice(name, dbPrice) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('gorra')) return 170;
+  if (n.includes('chamarra')) return 730;
+  if (n.includes('playera') || n.includes('polo')) return 390;
+  if (n.includes('pantalon') || n.includes('pantalón')) return 740;
+  if (n.includes('bota')) return 1420;
+  const num = Number(dbPrice);
+  if (num > 0) return num;
+  if (n.includes('lampara') || n.includes('lámpara')) return 400;
+  return 0;
+}
 
 function checkRateLimit(ip) {
   if (!ip) return true;
@@ -236,7 +262,7 @@ exports.handler = async (event, context) => {
       }
 
       // PRECIO OFICIAL OBTENIDO DEL SERVIDOR (Se ignora cualquier precio enviado por el cliente)
-      const officialUnitPrice = Number(product.precio_unitario);
+      const officialUnitPrice = getOfficialServerPrice(product.nombre_bien, product.precio_unitario);
       const subtotalItem = officialUnitPrice * qty;
 
       computedTotalMXN += subtotalItem;
@@ -353,6 +379,9 @@ exports.handler = async (event, context) => {
           <hr/>
           <p><strong>Total de Piezas:</strong> ${totalPiezas}</p>
           <p><strong>Detalle de Partidas:</strong> ${detallesList.join(' | ')}</p>
+          <p><strong>Subtotal s/IVA:</strong> $${computedSubtotalSinIVA.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
+          <p><strong>IVA (16%):</strong> $${computedIVA.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
+          <p><strong>Total Oficial (c/IVA):</strong> $${computedTotalMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</p>
           <hr/>
           <p>Adjunto encontrarás el documento formal en PDF para expediente y validación técnica.</p>
         `;

@@ -3,6 +3,20 @@
 Todas las modificaciones notables a este proyecto se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.4] — 2026-11-30
+### Añadido & Modificado
+* **Activación de Precios Fijos Oficiales en Catálogo, Cotizador y PDF (`SHOW_PRICES = true`):**
+  * Reactivación del interruptor maestro `SHOW_PRICES = true` en `utils/format.js` para mostrar precios unitarios, subtotales, IVA 16% y totales en MXN en toda la plataforma.
+  * **Actualización de Precios Fijos Institucionales (`api/supabaseClient.js` y `netlify/functions/orders.js`):**
+    * **Gorra** (Gabardina y Licra): **$170.00 MXN**
+    * **Chamarra** (SWAT todas las variantes): **$730.00 MXN**
+    * **Playera** (Tipo Polo, Polo Normal y Rápida Táctica): **$390.00 MXN**
+    * **Pantalón** (Aviador y Mando): **$740.00 MXN**
+    * **Botas** (Tácticas Policiales todas las variantes): **$1,420.00 MXN**
+  * Sincronización automática en frontend y servidor serverless para asegurar que las cotizaciones PDF, WhatsApp y órdenes registradas reflejen exactamente los precios fijos autorizados.
+
+---
+
 ## [1.5.3] — 2026-11-05
 ### Corregido & Mejorado
 * **Carga Resiliente en Cascada del Catálogo y Recuperación de Accesorios (`api/supabaseClient.js`):**
